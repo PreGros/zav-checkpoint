@@ -1,6 +1,7 @@
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { db } from '@/db'
+import Link from 'next/link'
 
 export default async function CollectionPage() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -29,7 +30,7 @@ export default async function CollectionPage() {
         <ul>
           {games.map((game) => (
             <li key={game.id}>
-              {game.title}
+              <Link href={`/dashboard/games/${game.id}`}>{game.title}</Link>
               {game.year_published ? ` (${game.year_published})` : ''}
             </li>
           ))}
