@@ -1,8 +1,9 @@
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { DashboardNav } from './dashboard-nav'
 
-export default async function AdminLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
@@ -12,8 +13,13 @@ export default async function AdminLayout({
   })
 
   if (!session) {
-    redirect('/admin/login')
+    redirect('/login')
   }
 
-  return <>{children}</>
+  return (
+    <div>
+      <DashboardNav userName={session.user.name} role={session.user.role ?? null} />
+      <main>{children}</main>
+    </div>
+  )
 }

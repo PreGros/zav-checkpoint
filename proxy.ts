@@ -2,21 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSessionCookie } from 'better-auth/cookies'
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
-
-  if (pathname === '/admin/login') {
-    return NextResponse.next()
-  }
-
   const sessionCookie = getSessionCookie(request)
 
   if (!sessionCookie) {
-    return NextResponse.redirect(new URL('/admin/login', request.url))
+    return NextResponse.redirect(new URL('/login', request.url))
   }
 
   return NextResponse.next()
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: ['/admin/:path*', '/dashboard/:path*'],
 }
