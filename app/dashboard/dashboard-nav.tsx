@@ -21,6 +21,7 @@ export function DashboardNav({
   return (
     <nav>
       <div>
+        <Link href="/dashboard/search">Vyhledat hru</Link>
         <Link href="/dashboard/collection">Kolekce</Link>
         <Link href="/dashboard/sessions">Herní historie</Link>
         <Link href="/dashboard/profile">Profil</Link>
