@@ -41,6 +41,7 @@ export interface BoardGameTable {
   bgg_rating: number | null
   created_at: Generated<ColumnType<Date, string | undefined, never>>
   updated_at: Generated<ColumnType<Date, string | undefined, never>>
+  is_enriched: boolean
 }
 
 // --- taxonomie ---
@@ -118,6 +119,7 @@ export interface ExpansionTable {
   description: string | null
   image_url: string | null
   thumbnail_url: string | null
+  is_enriched: boolean
   created_at: Generated<ColumnType<Date, string | undefined, never>>
 }
 
@@ -130,6 +132,7 @@ export interface AccessoryTable {
   description: string | null
   image_url: string | null
   thumbnail_url: string | null
+  is_enriched: boolean
   created_at: Generated<ColumnType<Date, string | undefined, never>>
 }
 
