@@ -9,5 +9,15 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  user: {
+    additionalFields: {
+      isPublic: {
+        type: 'boolean',
+        required: false,
+        defaultValue: false,
+        input: true,
+      },
+    },
+  },
   plugins: [admin()],
 })

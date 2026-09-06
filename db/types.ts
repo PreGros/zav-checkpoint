@@ -199,4 +199,5 @@ export interface UserTable {
   name: string
   email: string
   role: string | null
+  isPublic: Generated<boolean>
 }
