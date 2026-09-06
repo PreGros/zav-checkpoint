@@ -3,6 +3,7 @@ import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { formatBggDescription } from '@/lib/format-description'
+import Link from 'next/link'
 
 export default async function GameDetailPage({
   params,
@@ -71,6 +72,7 @@ export default async function GameDetailPage({
     <div>
       <h1>{game.title}</h1>
       {game.year_published && <p>Rok vydání: {game.year_published}</p>}
+      <Link href={`/dashboard/games/${game.id}/sessions`}>Zaznamenat partii</Link>
       {game.description && (
         <div dangerouslySetInnerHTML={{ __html: formatBggDescription(game.description) }} />
       )}
