@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --font-display: 'IBM Plex Serif', serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-primary: #A63D2E;
+  --color-primary-on: #FBF3EA;
+  --color-primary-container: #F0D9CD;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-secondary: #3B5D52;
+  --color-secondary-on: #FFFFFF;
+  --color-secondary-container: #DCE6E0;
+
+  --color-tertiary: #C9862E;
+  --color-tertiary-on: #2A1D0A;
+  --color-tertiary-container: #F3E1BF;
+
+  --color-error: #B3261E;
+  --color-error-on: #FFFFFF;
+  --color-error-container: #F9DEDC;
+
+  --color-neutral-99: #FCFAF5;
+  --color-neutral-95: #F5F0E6;
+  --color-neutral-90: #E9E2D3;
+  --color-neutral-80: #D9D0C1;
+  --color-neutral-60: #A69B89;
+  --color-neutral-40: #6B6152;
+  --color-neutral-20: #322C24;
+  --color-neutral-10: #1F1B16;
+
+  --color-neutral-variant-99: #FBFAF8;
+  --color-neutral-variant-95: #F1EEE9;
+  --color-neutral-variant-90: #E3DED6;
+  --color-neutral-variant-80: #CDC5B9;
+  --color-neutral-variant-60: #948B7D;
+  --color-neutral-variant-40: #5C5347;
+  --color-neutral-variant-20: #2E291F;
+  --color-neutral-variant-10: #1B1712;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-neutral-95);
+  color: var(--color-neutral-10);
 }
