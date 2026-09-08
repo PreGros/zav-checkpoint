@@ -2,6 +2,8 @@ import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { db } from '@/db'
 import Link from 'next/link'
+import { GameCard } from './game-card'
+import type { CollectionStatus } from '@/lib/collection-status'
 
 export default async function CollectionPage() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -16,6 +18,7 @@ export default async function CollectionPage() {
       'board_game.title',
       'board_game.year_published',
       'board_game.image_url',
+      'user_collection.status',
     ])
     .orderBy('user_collection.added_at', 'desc')
     .execute()
@@ -23,9 +26,7 @@ export default async function CollectionPage() {
   return (
     <div>
       <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="font-display text-3xl font-semibold text-neutral-10">
-          Moje kolekce
-        </h1>
+        <h1 className="font-display text-3xl font-semibold text-neutral-10">Moje kolekce</h1>
         <span className="text-sm text-neutral-40">{games.length} her</span>
       </div>
 
@@ -41,29 +42,14 @@ export default async function CollectionPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {games.map((game) => (
-            <Link
+            <GameCard
               key={game.id}
-              href={`/dashboard/games/${game.id}`}
-              className="group overflow-hidden rounded-xl border border-neutral-variant-80 bg-neutral-99 transition-shadow hover:shadow-md"
-            >
-              <div className="aspect-square bg-neutral-90">
-                {game.image_url && (
-                  <img
-                    src={game.image_url}
-                    alt={game.title}
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
-              <div className="p-3">
-                <p className="truncate font-medium text-neutral-10 group-hover:text-primary">
-                  {game.title}
-                </p>
-                {game.year_published && (
-                  <p className="text-sm text-neutral-40">{game.year_published}</p>
-                )}
-              </div>
-            </Link>
+              id={game.id}
+              title={game.title}
+              yearPublished={game.year_published}
+              imageUrl={game.image_url}
+              status={game.status as CollectionStatus}
+            />
           ))}
         </div>
       )}

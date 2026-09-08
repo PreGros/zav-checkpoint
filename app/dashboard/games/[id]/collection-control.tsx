@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { COLLECTION_STATUSES, COLLECTION_STATUS_LABELS, type CollectionStatus } from '@/lib/collection-status'
+import { COLLECTION_STATUS_COLORS } from '@/lib/collection-status'
 
 export function CollectionControl({
   gameId,
@@ -46,7 +47,11 @@ export function CollectionControl({
         value={currentStatus}
         onChange={(e) => handleStatusChange(e.target.value as CollectionStatus)}
         disabled={isPending}
-        className="rounded-full border border-neutral-variant-80 bg-neutral-99 px-4 py-2 text-sm text-neutral-10"
+        className={`rounded-full border px-4 py-2 text-sm font-medium
+          ${COLLECTION_STATUS_COLORS[currentStatus].bg}
+          ${COLLECTION_STATUS_COLORS[currentStatus].text}
+          ${COLLECTION_STATUS_COLORS[currentStatus].border}
+        `}
       >
         {COLLECTION_STATUSES.map((status) => (
           <option key={status} value={status}>
