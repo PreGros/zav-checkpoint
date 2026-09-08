@@ -8,18 +8,15 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  })
-
-  if (!session) {
-    redirect('/login')
-  }
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) redirect('/login')
 
   return (
-    <div>
+    <div className="min-h -screen bg-neutral-95">
       <DashboardNav userName={session.user.name} role={session.user.role ?? null} />
-      <main>{children}</main>
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        {children}
+      </main>
     </div>
   )
 }

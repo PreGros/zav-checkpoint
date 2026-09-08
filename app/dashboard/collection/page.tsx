@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 export default async function CollectionPage() {
   const session = await auth.api.getSession({ headers: await headers() })
-  if (!session) return null // layout už session vynucuje, tohle je jen TS pojistka
+  if (!session) return null
 
   const games = await db
     .selectFrom('user_collection')
@@ -15,26 +15,57 @@ export default async function CollectionPage() {
       'board_game.id',
       'board_game.title',
       'board_game.year_published',
-      'board_game.thumbnail_url',
-      'user_collection.added_at',
+      'board_game.image_url',
     ])
     .orderBy('user_collection.added_at', 'desc')
     .execute()
 
   return (
     <div>
-      <h1>Moje kolekce ({games.length})</h1>
+      <div className="mb-6 flex items-baseline justify-between">
+        <h1 className="font-display text-3xl font-semibold text-neutral-10">
+          Moje kolekce
+        </h1>
+        <span className="text-sm text-neutral-40">{games.length} her</span>
+      </div>
+
       {games.length === 0 ? (
-        <p>Zatím tu nemáš žádné hry. Přidej první přes vyhledávání.</p>
+        <div className="rounded-xl border border-dashed border-neutral-variant-80 bg-neutral-99 p-12 text-center">
+          <p className="text-neutral-40">
+            Zatím tu nemáš žádné hry.{' '}
+            <Link href="/dashboard/search" className="text-primary hover:underline">
+              Přidej první přes vyhledávání.
+            </Link>
+          </p>
+        </div>
       ) : (
-        <ul>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {games.map((game) => (
-            <li key={game.id}>
-              <Link href={`/dashboard/games/${game.id}`}>{game.title}</Link>
-              {game.year_published ? ` (${game.year_published})` : ''}
-            </li>
+            <Link
+              key={game.id}
+              href={`/dashboard/games/${game.id}`}
+              className="group overflow-hidden rounded-xl border border-neutral-variant-80 bg-neutral-99 transition-shadow hover:shadow-md"
+            >
+              <div className="aspect-square bg-neutral-90">
+                {game.image_url && (
+                  <img
+                    src={game.image_url}
+                    alt={game.title}
+                    className="h-full w-full object-cover"
+                  />
+                )}
+              </div>
+              <div className="p-3">
+                <p className="truncate font-medium text-neutral-10 group-hover:text-primary">
+                  {game.title}
+                </p>
+                {game.year_published && (
+                  <p className="text-sm text-neutral-40">{game.year_published}</p>
+                )}
+              </div>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   )

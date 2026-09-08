@@ -2,8 +2,11 @@ import { db } from '@/db'
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { formatBggDescription } from '@/lib/format-description'
 import Link from 'next/link'
+import { formatBggDescription } from '@/lib/format-description'
+import { OwnershipSection, type OwnershipItem } from './ownership-section'
+import { saveExpansionOwnershipAction, saveAccessoryOwnershipAction, saveIntegrationOwnershipAction } from './actions'
+
 
 export default async function GameDetailPage({
   params,
@@ -34,9 +37,7 @@ export default async function GameDetailPage({
 
       db.selectFrom('expansion')
         .leftJoin('user_owned_expansion', (join) =>
-          join
-            .onRef('user_owned_expansion.expansion_id', '=', 'expansion.id')
-            .on('user_owned_expansion.user_id', '=', session.user.id)
+          join.onRef('user_owned_expansion.expansion_id', '=', 'expansion.id').on('user_owned_expansion.user_id', '=', session.user.id)
         )
         .where('base_game_id', '=', gameId)
         .select(['expansion.id', 'expansion.name', 'expansion.is_enriched', 'user_owned_expansion.id as ownership_id'])
@@ -44,9 +45,7 @@ export default async function GameDetailPage({
 
       db.selectFrom('accessory')
         .leftJoin('user_owned_accessory', (join) =>
-          join
-            .onRef('user_owned_accessory.accessory_id', '=', 'accessory.id')
-            .on('user_owned_accessory.user_id', '=', session.user.id)
+          join.onRef('user_owned_accessory.accessory_id', '=', 'accessory.id').on('user_owned_accessory.user_id', '=', session.user.id)
         )
         .where('base_game_id', '=', gameId)
         .select(['accessory.id', 'accessory.name', 'accessory.is_enriched', 'user_owned_accessory.id as ownership_id'])
@@ -55,82 +54,113 @@ export default async function GameDetailPage({
       db.selectFrom('board_game_integration')
         .innerJoin('board_game as integrated_game', 'integrated_game.id', 'board_game_integration.integrated_game_id')
         .leftJoin('user_collection', (join) =>
-          join
-            .onRef('user_collection.board_game_id', '=', 'integrated_game.id')
-            .on('user_collection.user_id', '=', session.user.id)
+          join.onRef('user_collection.board_game_id', '=', 'integrated_game.id').on('user_collection.user_id', '=', session.user.id)
         )
         .where('board_game_integration.board_game_id', '=', gameId)
         .select(['integrated_game.id', 'integrated_game.title', 'integrated_game.is_enriched', 'user_collection.id as ownership_id'])
         .execute(),
     ])
 
-  const pendingCount = [...expansions, ...accessories, ...integrations].filter(
-    (x) => !x.is_enriched
-  ).length
+  const pendingCount = [...expansions, ...accessories, ...integrations].filter((x) => !x.is_enriched).length
+
+  return (
+    <div className="space-y-8">
+      {/* Hero header */}
+      <div className="flex flex-col gap-6 sm:flex-row">
+        <div className="aspect-square w-full shrink-0 overflow-hidden rounded-xl bg-neutral-90 sm:w-56">
+          {game.image_url && (
+            <img src={game.image_url} alt={game.title} className="h-full w-full object-cover" />
+          )}
+        </div>
+
+        <div className="flex-1">
+          <h1 className="font-display text-4xl font-semibold text-neutral-10">{game.title}</h1>
+
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-neutral-40">
+            {game.year_published && <span>{game.year_published}</span>}
+            {game.min_players && game.max_players && (
+              <span>{game.min_players}–{game.max_players} hráčů</span>
+            )}
+            {game.playing_time_minutes && <span>{game.playing_time_minutes} min</span>}
+            {game.bgg_rating && (
+              <span className="rounded-full bg-tertiary-container px-2.5 py-0.5 font-medium text-tertiary-on">
+                ★ {game.bgg_rating.toFixed(1)}
+              </span>
+            )}
+          </div>
+
+          <Link
+            href={`/dashboard/games/${game.id}/sessions`}
+            className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-on hover:opacity-90"
+          >
+            Zaznamenat partii
+          </Link>
+        </div>
+      </div>
+
+      {pendingCount > 0 && (
+        <div className="rounded-lg bg-tertiary-container px-4 py-3 text-sm text-tertiary-on">
+          ⏳ Doplňujeme ještě data o {pendingCount} souvisejících položkách — obnov stránku za chvíli.
+        </div>
+      )}
+
+      {game.description && (
+        <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
+          <div
+            className="prose-sm text-neutral-20"
+            dangerouslySetInnerHTML={{ __html: formatBggDescription(game.description) }}
+          />
+        </div>
+      )}
+
+      {/* Taxonomie jako chip skupiny */}
+      <div className="space-y-4">
+        <ChipGroup label="Kategorie" items={categories} />
+        <ChipGroup label="Mechaniky" items={mechanics} />
+        <ChipGroup label="Designéři" items={designers} />
+        <ChipGroup label="Vydavatelé" items={publishers} />
+        <ChipGroup label="Artisti" items={artists} />
+      </div>
+
+      {/* Expanze / Doplňky / Integrace */}
+      <OwnershipSection
+        title="Expanze"
+        items={expansions.map((e) => ({ id: e.id, name: e.name, isEnriched: e.is_enriched, isOwned: !!e.ownership_id }))}
+        gameId={game.id}
+        onSave={saveExpansionOwnershipAction}
+      />
+      <OwnershipSection
+        title="Doplňky"
+        items={accessories.map((a) => ({ id: a.id, name: a.name, isEnriched: a.is_enriched, isOwned: !!a.ownership_id }))}
+        gameId={game.id}
+        onSave={saveAccessoryOwnershipAction}
+      />
+      <OwnershipSection
+        title="Integrace"
+        items={integrations.map((i) => ({ id: i.id, name: i.title, isEnriched: i.is_enriched, isOwned: !!i.ownership_id }))}
+        gameId={game.id}
+        onSave={saveIntegrationOwnershipAction}
+      />
+    </div>
+  )
+}
+
+function ChipGroup({ label, items }: { label: string; items: { id: number; name: string }[] }) {
+  if (items.length === 0) return null
 
   return (
     <div>
-      <h1>{game.title}</h1>
-      {game.year_published && <p>Rok vydání: {game.year_published}</p>}
-      <Link href={`/dashboard/games/${game.id}/sessions`}>Zaznamenat partii</Link>
-      {game.description && (
-        <div dangerouslySetInnerHTML={{ __html: formatBggDescription(game.description) }} />
-      )}
-
-      {pendingCount > 0 && (
-        <p>
-          ⏳ Doplňujeme ještě data o {pendingCount} souvisejících položkách —
-          obnov stránku za chvíli pro kompletní přehled.
-        </p>
-      )}
-
-      <h2>Kategorie</h2>
-      <ul>{categories.map((c) => <li key={c.id}>{c.name}</li>)}</ul>
-
-      <h2>Mechaniky</h2>
-      <ul>{mechanics.map((m) => <li key={m.id}>{m.name}</li>)}</ul>
-
-      <h2>Designéři</h2>
-      <ul>{designers.map((d) => <li key={d.id}>{d.name}</li>)}</ul>
-
-      <h2>Vydavatelé</h2>
-      <ul>{publishers.map((p) => <li key={p.id}>{p.name}</li>)}</ul>
-
-      <h2>Artisti</h2>
-      <ul>{artists.map((a) => <li key={a.id}>{a.name}</li>)}</ul>
-
-      <h2>Expanze</h2>
-      <ul>
-        {expansions.map((e) => (
-          <li key={e.id}>
-            {e.name}
-            {!e.is_enriched && ' ⏳'}
-            {e.ownership_id ? ' ✅ vlastním' : ''}
-          </li>
+      <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-neutral-40">{label}</h2>
+      <div className="flex flex-wrap gap-2">
+        {items.map((item) => (
+          <span
+            key={item.id}
+            className="rounded-full border border-neutral-variant-80 bg-neutral-90 px-3 py-1 text-sm text-neutral-20"
+          >
+            {item.name}
+          </span>
         ))}
-      </ul>
-
-      <h2>Doplňky</h2>
-      <ul>
-        {accessories.map((a) => (
-          <li key={a.id}>
-            {a.name}
-            {!a.is_enriched && ' ⏳'}
-            {a.ownership_id ? ' ✅ vlastním' : ''}
-          </li>
-        ))}
-      </ul>
-
-      <h2>Integrace</h2>
-      <ul>
-        {integrations.map((i) => (
-          <li key={i.id}>
-            {i.title}
-            {!i.is_enriched && ' ⏳'}
-            {i.ownership_id ? ' ✅ vlastním' : ''}
-          </li>
-        ))}
-      </ul>
+      </div>
     </div>
   )
 }
