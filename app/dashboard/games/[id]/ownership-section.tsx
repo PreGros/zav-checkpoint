@@ -43,14 +43,21 @@ export function OwnershipSection({
     })
   }
 
+  const toggleOpen = () => setIsOpen((prev) => !prev)
+
+  const handleHeaderKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      toggleOpen()
+    }
+  }
+
   const handleEditClick = (e: React.MouseEvent) => {
-    e.preventDefault()
     e.stopPropagation()
     setIsEditing(true)
   }
 
   const handleSave = (e: React.MouseEvent) => {
-    e.preventDefault()
     e.stopPropagation()
 
     const originalOwnedIds = new Set(items.filter((i) => i.isOwned).map((i) => i.id))
@@ -64,18 +71,20 @@ export function OwnershipSection({
   }
 
   const handleCancel = (e: React.MouseEvent) => {
-    e.preventDefault()
     e.stopPropagation()
     setCheckedIds(new Set(items.filter((i) => i.isOwned).map((i) => i.id)))
     setIsEditing(false)
   }
 
   return (
-    <details
-      className="group rounded-xl border border-neutral-variant-80 bg-neutral-99"
-      onToggle={(e) => setIsOpen(e.currentTarget.open)}
-    >
-      <summary className="flex cursor-pointer list-none items-center justify-between p-5">
+    <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99">
+      <div
+        onClick={toggleOpen}
+        onKeyDown={handleHeaderKeyDown}
+        role="button"
+        tabIndex={0}
+        className="flex w-full cursor-pointer items-center justify-between p-5 text-left"
+      >
         <div className="flex items-center gap-3">
           <span className="font-display text-lg font-semibold text-neutral-10">{title}</span>
           <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-neutral-10">
@@ -90,14 +99,14 @@ export function OwnershipSection({
                 <button
                   onClick={handleCancel}
                   disabled={isPending}
-                  className="rounded-full border border-neutral-variant-80 px-4 py-2 text-sm text-neutral-20 hover:bg-neutral-90"
+                  className="rounded-full border border-neutral-variant-80 px-3 py-2 text-sm text-neutral-20 hover:bg-neutral-90"
                 >
                   Zrušit
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={isPending}
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-on hover:opacity-90"
+                  className="rounded-full bg-primary px-3 py-2 text-sm font-medium text-primary-on hover:opacity-90"
                 >
                   {isPending ? 'Ukládám...' : 'Uložit změny'}
                 </button>
@@ -105,40 +114,52 @@ export function OwnershipSection({
             ) : (
               <button
                 onClick={handleEditClick}
-                className="rounded-full border border-neutral-variant-80 px-4 py-2 text-sm text-neutral-20 hover:bg-neutral-90"
+                className="rounded-full border border-neutral-variant-80 px-3 py-2 text-sm text-neutral-20 hover:bg-neutral-90"
               >
                 Upravit
               </button>
             ))}
-          <span className="text-neutral-40 transition-transform group-open:rotate-180">▾</span>
+          <span
+            className="text-neutral-40 transition-transform duration-300"
+            style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+          >
+            ▾
+          </span>
         </div>
-      </summary>
-
-      <div className="border-t border-neutral-variant-90 px-5 pb-5 pt-3">
-        <ul className="divide-y divide-neutral-variant-90">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-3 py-2.5">
-              {isEditing && (
-                <input
-                  type="checkbox"
-                  checked={checkedIds.has(item.id)}
-                  onChange={() => toggleChecked(item.id)}
-                  className="h-4 w-4 rounded border-neutral-variant-80 accent-primary"
-                />
-              )}
-              <span className="flex-1 text-neutral-20">
-                {item.name}
-                {!item.isEnriched && <span className="ml-2 text-neutral-60">⏳</span>}
-              </span>
-              {!isEditing && item.isOwned && (
-                <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-neutral-10">
-                  ✓ vlastním
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
       </div>
-    </details>
+
+      <div
+        className="grid transition-[grid-template-rows] duration-300 ease-in-out"
+        style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
+      >
+        <div className="overflow-hidden">
+          <div className="border-t border-neutral-variant-90 px-5 pb-5 pt-3">
+            <ul className="divide-y divide-neutral-variant-90">
+              {items.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 py-2.5">
+                  {isEditing && (
+                    <input
+                      type="checkbox"
+                      checked={checkedIds.has(item.id)}
+                      onChange={() => toggleChecked(item.id)}
+                      className="h-4 w-4 rounded border-neutral-variant-80 accent-primary"
+                    />
+                  )}
+                  <span className="flex-1 text-neutral-20">
+                    {item.name}
+                    {!item.isEnriched && <span className="ml-2 text-neutral-60">⏳</span>}
+                  </span>
+                  {!isEditing && item.isOwned && (
+                    <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-neutral-10">
+                      ✓ vlastním
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
