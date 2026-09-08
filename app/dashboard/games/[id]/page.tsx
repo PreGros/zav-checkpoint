@@ -9,6 +9,7 @@ import { saveExpansionOwnershipAction, saveAccessoryOwnershipAction, saveIntegra
 import { CollectionControl } from './collection-control'
 import { setCollectionStatusAction, removeFromCollectionAction } from './actions'
 import type { CollectionStatus } from '@/lib/collection-status'
+import { DetailTabs } from './detail-tabs'
 
 
 export default async function GameDetailPage({
@@ -123,42 +124,56 @@ export default async function GameDetailPage({
         </div>
       )}
 
-      {game.description && (
-        <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
-          <div
-            className="prose-sm text-neutral-20"
-            dangerouslySetInnerHTML={{ __html: formatBggDescription(game.description) }}
-          />
-        </div>
-      )}
-
-      {/* Taxonomie jako chip skupiny */}
-      <div className="space-y-4">
-        <ChipGroup label="Kategorie" items={categories} />
-        <ChipGroup label="Mechaniky" items={mechanics} />
-        <ChipGroup label="Designéři" items={designers} />
-        <ChipGroup label="Vydavatelé" items={publishers} />
-        <ChipGroup label="Artisti" items={artists} />
-      </div>
-
-      {/* Expanze / Doplňky / Integrace */}
-      <OwnershipSection
-        title="Expanze"
-        items={expansions.map((e) => ({ id: e.id, name: e.name, isEnriched: e.is_enriched, thumbnail_url: e.thumbnail_url, isOwned: !!e.ownership_id }))}
-        gameId={game.id}
-        onSave={saveExpansionOwnershipAction}
-      />
-      <OwnershipSection
-        title="Doplňky"
-        items={accessories.map((a) => ({ id: a.id, name: a.name, isEnriched: a.is_enriched, thumbnail_url: a.thumbnail_url, isOwned: !!a.ownership_id }))}
-        gameId={game.id}
-        onSave={saveAccessoryOwnershipAction}
-      />
-      <OwnershipSection
-        title="Integrace"
-        items={integrations.map((i) => ({ id: i.id, name: i.title, isEnriched: i.is_enriched, thumbnail_url: i.thumbnail_url, isOwned: !!i.ownership_id }))}
-        gameId={game.id}
-        onSave={saveIntegrationOwnershipAction}
+      <DetailTabs
+        tabs={[
+          {
+            id: 'overview',
+            label: 'Přehled',
+            content: (
+              <div className="space-y-4">
+                {game.description && (
+                  <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
+                    <div
+                      className="prose-sm whitespace-pre-line text-neutral-20"
+                      dangerouslySetInnerHTML={{ __html: formatBggDescription(game.description) }}
+                    />
+                  </div>
+                )}
+                <ChipGroup label="Kategorie" items={categories} />
+                <ChipGroup label="Mechaniky" items={mechanics} />
+                <ChipGroup label="Designéři" items={designers} />
+                <ChipGroup label="Vydavatelé" items={publishers} />
+                <ChipGroup label="Artisti" items={artists} />
+              </div>
+            ),
+          },
+          {
+            id: 'expansions',
+            label: 'Expanze a doplňky',
+            content: (
+              <div className="space-y-4">
+                <OwnershipSection
+                  title="Expanze"
+                  items={expansions.map((e) => ({ id: e.id, name: e.name, isEnriched: e.is_enriched, thumbnail_url: e.thumbnail_url, isOwned: !!e.ownership_id }))}
+                  gameId={game.id}
+                  onSave={saveExpansionOwnershipAction}
+                />
+                <OwnershipSection
+                  title="Doplňky"
+                  items={accessories.map((a) => ({ id: a.id, name: a.name, isEnriched: a.is_enriched, thumbnail_url: a.thumbnail_url, isOwned: !!a.ownership_id }))}
+                  gameId={game.id}
+                  onSave={saveAccessoryOwnershipAction}
+                />
+                <OwnershipSection
+                  title="Integrace"
+                  items={integrations.map((i) => ({ id: i.id, name: i.title, isEnriched: i.is_enriched, thumbnail_url: i.thumbnail_url, isOwned: !!i.ownership_id }))}
+                  gameId={game.id}
+                  onSave={saveIntegrationOwnershipAction}
+                />
+              </div>
+            ),
+          },
+        ]}
       />
     </div>
   )
