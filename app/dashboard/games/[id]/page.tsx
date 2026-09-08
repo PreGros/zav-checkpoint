@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { formatBggDescription } from '@/lib/format-description'
 import { OwnershipSection, type OwnershipItem } from './ownership-section'
 import { saveExpansionOwnershipAction, saveAccessoryOwnershipAction, saveIntegrationOwnershipAction } from './actions'
+import { CollectionControl } from './collection-control'
+import { setCollectionStatusAction, removeFromCollectionAction } from './actions'
+import type { CollectionStatus } from '@/lib/collection-status'
 
 
 export default async function GameDetailPage({
@@ -40,7 +43,7 @@ export default async function GameDetailPage({
           join.onRef('user_owned_expansion.expansion_id', '=', 'expansion.id').on('user_owned_expansion.user_id', '=', session.user.id)
         )
         .where('base_game_id', '=', gameId)
-        .select(['expansion.id', 'expansion.name', 'expansion.is_enriched', 'user_owned_expansion.id as ownership_id'])
+        .select(['expansion.id', 'expansion.name', 'expansion.is_enriched', 'expansion.thumbnail_url', 'user_owned_expansion.id as ownership_id'])
         .execute(),
 
       db.selectFrom('accessory')
@@ -48,7 +51,7 @@ export default async function GameDetailPage({
           join.onRef('user_owned_accessory.accessory_id', '=', 'accessory.id').on('user_owned_accessory.user_id', '=', session.user.id)
         )
         .where('base_game_id', '=', gameId)
-        .select(['accessory.id', 'accessory.name', 'accessory.is_enriched', 'user_owned_accessory.id as ownership_id'])
+        .select(['accessory.id', 'accessory.name', 'accessory.is_enriched', 'accessory.thumbnail_url', 'user_owned_accessory.id as ownership_id'])
         .execute(),
 
       db.selectFrom('board_game_integration')
@@ -57,11 +60,18 @@ export default async function GameDetailPage({
           join.onRef('user_collection.board_game_id', '=', 'integrated_game.id').on('user_collection.user_id', '=', session.user.id)
         )
         .where('board_game_integration.board_game_id', '=', gameId)
-        .select(['integrated_game.id', 'integrated_game.title', 'integrated_game.is_enriched', 'user_collection.id as ownership_id'])
+        .select(['integrated_game.id', 'integrated_game.title', 'integrated_game.is_enriched', 'integrated_game.thumbnail_url', 'user_collection.id as ownership_id'])
         .execute(),
     ])
 
   const pendingCount = [...expansions, ...accessories, ...integrations].filter((x) => !x.is_enriched).length
+
+  const collectionEntry = await db
+  .selectFrom('user_collection')
+  .where('user_id', '=', session.user.id)
+  .where('board_game_id', '=', gameId)
+  .select('status')
+  .executeTakeFirst()
 
   return (
     <div className="space-y-8">
@@ -89,12 +99,21 @@ export default async function GameDetailPage({
             )}
           </div>
 
+          <div className="mt-5 flex flex-wrap items-center gap-3">
           <Link
             href={`/dashboard/games/${game.id}/sessions`}
-            className="mt-4 inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-on hover:opacity-90"
+            className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-on shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Zaznamenat partii
           </Link>
+
+          <CollectionControl
+            gameId={game.id}
+            currentStatus={(collectionEntry?.status as CollectionStatus) ?? null}
+            onSetStatus={setCollectionStatusAction}
+            onRemove={removeFromCollectionAction}
+          />
+        </div>
         </div>
       </div>
 
@@ -125,19 +144,19 @@ export default async function GameDetailPage({
       {/* Expanze / Doplňky / Integrace */}
       <OwnershipSection
         title="Expanze"
-        items={expansions.map((e) => ({ id: e.id, name: e.name, isEnriched: e.is_enriched, isOwned: !!e.ownership_id }))}
+        items={expansions.map((e) => ({ id: e.id, name: e.name, isEnriched: e.is_enriched, thumbnail_url: e.thumbnail_url, isOwned: !!e.ownership_id }))}
         gameId={game.id}
         onSave={saveExpansionOwnershipAction}
       />
       <OwnershipSection
         title="Doplňky"
-        items={accessories.map((a) => ({ id: a.id, name: a.name, isEnriched: a.is_enriched, isOwned: !!a.ownership_id }))}
+        items={accessories.map((a) => ({ id: a.id, name: a.name, isEnriched: a.is_enriched, thumbnail_url: a.thumbnail_url, isOwned: !!a.ownership_id }))}
         gameId={game.id}
         onSave={saveAccessoryOwnershipAction}
       />
       <OwnershipSection
         title="Integrace"
-        items={integrations.map((i) => ({ id: i.id, name: i.title, isEnriched: i.is_enriched, isOwned: !!i.ownership_id }))}
+        items={integrations.map((i) => ({ id: i.id, name: i.title, isEnriched: i.is_enriched, thumbnail_url: i.thumbnail_url, isOwned: !!i.ownership_id }))}
         gameId={game.id}
         onSave={saveIntegrationOwnershipAction}
       />

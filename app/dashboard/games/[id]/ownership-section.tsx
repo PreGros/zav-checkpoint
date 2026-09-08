@@ -1,11 +1,14 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import placeholderImage from "@/placeholder.png";
+
 
 export interface OwnershipItem {
   id: number
   name: string
   isEnriched: boolean
+  thumbnail_url: string | null
   isOwned: boolean
 }
 
@@ -137,24 +140,36 @@ export function OwnershipSection({
             <ul className="divide-y divide-neutral-variant-90">
               {items.map((item) => (
                 <li key={item.id} className="flex items-center gap-3 py-2.5">
-                  {isEditing && (
-                    <input
-                      type="checkbox"
-                      checked={checkedIds.has(item.id)}
-                      onChange={() => toggleChecked(item.id)}
-                      className="h-4 w-4 rounded border-neutral-variant-80 accent-primary"
-                    />
-                  )}
-                  <span className="flex-1 text-neutral-20">
-                    {item.name}
-                    {!item.isEnriched && <span className="ml-2 text-neutral-60">⏳</span>}
-                  </span>
-                  {!isEditing && item.isOwned && (
-                    <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-neutral-10">
-                      ✓ vlastním
-                    </span>
-                  )}
-                </li>
+  {isEditing && (
+    <input
+      type="checkbox"
+      checked={checkedIds.has(item.id)}
+      onChange={() => toggleChecked(item.id)}
+      className="h-4 w-4 rounded border-neutral-variant-80 accent-primary"
+    />
+  )}
+
+  <div className="flex flex-1 items-center gap-3">
+    <img
+      src={item.thumbnail_url ?? placeholderImage.src}
+      alt={item.name}
+      className="h-10 w-10 shrink-0 object-contain"
+    />
+
+    <span className="text-neutral-20">
+      {item.name}
+      {!item.isEnriched && (
+        <span className="ml-2 text-neutral-60">⏳</span>
+      )}
+    </span>
+  </div>
+
+  {!isEditing && item.isOwned && (
+    <span className="rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-medium text-neutral-10">
+      ✓ vlastním
+    </span>
+  )}
+</li>
               ))}
             </ul>
           </div>

@@ -1,5 +1,6 @@
 import { db } from '@/db'
 import { importBggGame } from './bgg-import'
+import type { CollectionStatus } from './collection-status'
 
 export async function ensureGameImported(bggId: number): Promise<number> {
   const existing = await db
@@ -12,22 +13,34 @@ export async function ensureGameImported(bggId: number): Promise<number> {
   return importBggGame(bggId)
 }
 
-export async function addGameToCollection(bggId: number, userId: string) {
-  const gameId = await ensureGameImported(bggId)
-
+export async function setCollectionStatus(
+  gameId: number,
+  userId: string,
+  status: CollectionStatus
+) {
   await db
     .insertInto('user_collection')
-    .values({ user_id: userId, board_game_id: gameId })
-    .onConflict((oc) => oc.columns(['user_id', 'board_game_id']).doNothing())
+    .values({ user_id: userId, board_game_id: gameId, status })
+    .onConflict((oc) =>
+      oc.columns(['user_id', 'board_game_id']).doUpdateSet({ status })
+    )
     .execute()
-
-  return gameId
 }
 
-export async function addExistingGameToCollection(gameId: number, userId: string) {
+export async function removeFromCollection(gameId: number, userId: string) {
   await db
-    .insertInto('user_collection')
-    .values({ user_id: userId, board_game_id: gameId })
-    .onConflict((oc) => oc.columns(['user_id', 'board_game_id']).doNothing())
+    .deleteFrom('user_collection')
+    .where('user_id', '=', userId)
+    .where('board_game_id', '=', gameId)
     .execute()
+}
+
+export async function addGameToCollection(
+  bggId: number,
+  userId: string,
+  status: CollectionStatus = 'own'
+) {
+  const gameId = await ensureGameImported(bggId)
+  await setCollectionStatus(gameId, userId, status)
+  return gameId
 }

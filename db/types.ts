@@ -149,6 +149,7 @@ export interface UserCollectionTable {
   id: Generated<number>
   user_id: string
   board_game_id: number
+  status: Generated<string>
   added_at: Generated<ColumnType<Date, string | undefined, never>>
 }
 
