@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { searchBggAction, openGameDetailAction } from './actions'
 import type { BggSearchResult } from '@/lib/bgg'
+import he from 'he';
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
@@ -56,7 +57,7 @@ export default function SearchPage() {
               className="flex w-full items-center justify-between py-3 text-left hover:bg-neutral-90"
             >
               <span className="text-neutral-10">
-                {game.name}
+                {he.decode(game.name)}
                 {game.yearPublished && (
                   <span className="ml-2 text-sm text-neutral-40">({game.yearPublished})</span>
                 )}
