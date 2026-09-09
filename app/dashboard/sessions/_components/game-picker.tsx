@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { searchLocalGamesAction } from './actions'
+import { searchLocalGamesAction } from '../actions'
 
 interface GameResult {
   id: number

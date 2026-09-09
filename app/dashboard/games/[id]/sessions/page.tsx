@@ -1,9 +1,8 @@
 import { db } from '@/db'
-import { notFound, redirect } from 'next/navigation'
-import { SessionForm } from './session-form'
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
-import { createPlaySessionAction } from './actions'
+import { notFound, redirect } from 'next/navigation'
+import { SessionFormPage } from '@/app/dashboard/sessions/_components/session-form-page'
 
 export default async function LogSessionPage({
   params,
@@ -29,20 +28,18 @@ export default async function LogSessionPage({
     .innerJoin('user_owned_expansion', (join) =>
       join
         .onRef('user_owned_expansion.expansion_id', '=', 'expansion.id')
-        .on('user_owned_expansion.user_id', '=',  session.user.id)
-      )
+        .on('user_owned_expansion.user_id', '=', session.user.id)
+    )
     .where('base_game_id', '=', gameId)
     .select(['expansion.id', 'expansion.name'])
     .execute()
 
   return (
     <div>
-      <h1>Zaznamenat partii: {game.title}</h1>
-      <SessionForm
-        boardGameId={game.id}
-        expansions={expansions}
-        onSubmit={createPlaySessionAction.bind(null, game.id)}
-      />
+      <h1 className="mb-6 font-display text-3xl font-semibold text-neutral-10">
+        Zaznamenat partii: {game.title}
+      </h1>
+      <SessionFormPage initialGame={game} initialExpansions={expansions} />
     </div>
   )
 }

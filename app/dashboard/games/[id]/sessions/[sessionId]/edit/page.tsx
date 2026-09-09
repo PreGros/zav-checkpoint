@@ -2,8 +2,7 @@ import { db } from '@/db'
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
-import { SessionForm } from '../../session-form'
-import { updatePlaySessionAction } from '../../actions'
+import { SessionFormPage } from '@/app/dashboard/sessions/_components/session-form-page'
 
 export default async function EditSessionPage({
   params,
@@ -35,10 +34,13 @@ export default async function EditSessionPage({
 
   return (
     <div>
-      <h1>Upravit partii: {game.title}</h1>
-      <SessionForm
-        boardGameId={game.id}
-        expansions={expansions}
+      <h1 className="mb-6 font-display text-3xl font-semibold text-neutral-10">
+        Upravit partii: {game.title}
+      </h1>
+      <SessionFormPage
+        initialGame={game}
+        initialExpansions={expansions}
+        sessionId={playSessionId}
         initialData={{
           playedAt: new Date(playSession.played_at).toISOString().slice(0, 16),
           durationMinutes: playSession.duration_minutes,
@@ -52,7 +54,6 @@ export default async function EditSessionPage({
             isWinner: p.is_winner,
           })),
         }}
-        onSubmit={updatePlaySessionAction.bind(null, gameId, playSessionId)}
       />
     </div>
   )

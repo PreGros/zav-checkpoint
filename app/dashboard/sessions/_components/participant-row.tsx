@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { searchUsersAction } from './actions'
+import { searchUsersAction } from '../../games/[id]/sessions/actions'
 
 export interface ParticipantData {
   key: string
