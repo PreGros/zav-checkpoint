@@ -4,9 +4,10 @@ async function main() {
   const token = process.env.BGG_API_TOKEN;
 
   console.log("Token exists:", !!token);
+  const query = "Too many bones";
 
   const response = await fetch(
-    "https://boardgamegeek.com/xmlapi2/thing?id=13&stats=1",
+    `https://boardgamegeek.com/xmlapi2/search?query=${encodeURIComponent(query)}&type=boardgameexpansion`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
