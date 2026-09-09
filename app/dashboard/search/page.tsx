@@ -1,13 +1,12 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { searchBggAction, addGameAction, openGameDetailAction } from './actions'
+import { searchBggAction, openGameDetailAction } from './actions'
 import type { BggSearchResult } from '@/lib/bgg'
 
 export default function SearchPage() {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<BggSearchResult[]>([])
-  const [addedIds, setAddedIds] = useState<Set<number>>(new Set())
   const [openingId, setOpeningId] = useState<number | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -19,14 +18,7 @@ export default function SearchPage() {
     })
   }
 
-  const handleAdd = (bggId: number) => {
-    startTransition(async () => {
-      await addGameAction(bggId)
-      setAddedIds((prev) => new Set(prev).add(bggId))
-    })
-  }
-
-  const handleOpenDetail = (bggId: number) => {
+  const handleOpen = (bggId: number) => {
     setOpeningId(bggId)
     startTransition(async () => {
       await openGameDetailAction(bggId)
@@ -35,39 +27,44 @@ export default function SearchPage() {
 
   return (
     <div>
-      <h1>Vyhledat hru</h1>
-      <form onSubmit={handleSearch}>
+      <h1 className="mb-6 font-display text-3xl font-semibold text-neutral-10">Vyhledat hru</h1>
+
+      <form onSubmit={handleSearch} className="mb-4 flex gap-2">
         <input
-          type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Název hry..."
+          className="flex-1 rounded-full border border-neutral-variant-80 bg-neutral-99 px-4 py-2 text-sm text-neutral-10"
         />
-        <button type="submit" disabled={isPending}>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-on hover:opacity-90"
+        >
           Hledat
         </button>
       </form>
 
-      {isPending && !openingId && <p>Načítám...</p>}
+      {isPending && !openingId && <p className="text-sm text-neutral-40">Hledám...</p>}
 
-      <ul>
+      <ul className="divide-y divide-neutral-variant-90">
         {results.map((game) => (
           <li key={game.bggId}>
             <button
-              onClick={() => handleOpenDetail(game.bggId)}
+              onClick={() => handleOpen(game.bggId)}
               disabled={isPending}
-              style={{ background: 'none', border: 'none', padding: 0, textDecoration: 'underline', cursor: 'pointer' }}
+              className="flex w-full items-center justify-between py-3 text-left hover:bg-neutral-90"
             >
-              {game.name} {game.yearPublished ? `(${game.yearPublished})` : ''}
-              {openingId === game.bggId && ' ⏳'}
+              <span className="text-neutral-10">
+                {game.name}
+                {game.yearPublished && (
+                  <span className="ml-2 text-sm text-neutral-40">({game.yearPublished})</span>
+                )}
+              </span>
+              {openingId === game.bggId && (
+                <span className="text-sm text-neutral-40">otevírám...</span>
+              )}
             </button>
-            {addedIds.has(game.bggId) ? (
-              <span> ✅ Přidáno</span>
-            ) : (
-              <button onClick={() => handleAdd(game.bggId)} disabled={isPending}>
-                Přidat do kolekce
-              </button>
-            )}
           </li>
         ))}
       </ul>
