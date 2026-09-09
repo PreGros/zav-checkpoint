@@ -28,7 +28,7 @@ export function DashboardNav({
 
   return (
     <header className="border-b border-neutral-variant-80 bg-neutral-99">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <span className="font-display text-xl font-semibold text-neutral-10">
           Zav Checkpoint
         </span>
