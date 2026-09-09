@@ -2,7 +2,7 @@ import { auth } from '@/auth'
 import { headers } from 'next/headers'
 import { db } from '@/db'
 import Link from 'next/link'
-import { GameCard } from './game-card'
+import { CollectionGrid } from './collection-grid'
 import type { CollectionStatus } from '@/lib/collection-status'
 
 export default async function CollectionPage() {
@@ -40,18 +40,15 @@ export default async function CollectionPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {games.map((game) => (
-            <GameCard
-              key={game.id}
-              id={game.id}
-              title={game.title}
-              yearPublished={game.year_published}
-              imageUrl={game.image_url}
-              status={game.status as CollectionStatus}
-            />
-          ))}
-        </div>
+        <CollectionGrid
+          games={games.map((g) => ({
+            id: g.id,
+            title: g.title,
+            yearPublished: g.year_published,
+            imageUrl: g.image_url,
+            status: g.status as CollectionStatus,
+          }))}
+        />
       )}
     </div>
   )
