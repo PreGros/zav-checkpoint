@@ -92,7 +92,7 @@ export default async function SessionsPage() {
                     </p>
                   </div>
                   <Link
-                    href={`/dashboard/games/${s.board_game_id}/sessions/${s.id}/edit`}
+                    href={`/dashboard/sessions/edit?id=${s.board_game_id}&sessionId=${s.id}`}
                     className="rounded-full border border-neutral-variant-80 px-3 py-1 text-xs text-neutral-20 hover:bg-neutral-90"
                   >
                     Upravit

@@ -60,7 +60,7 @@ export async function createPlaySessionAction(
 
   revalidatePath('/dashboard/sessions')
   revalidatePath(`/dashboard/games/${boardGameId}`)
-  redirect(`/dashboard/games/${boardGameId}`)
+  redirect(`/dashboard/sessions`)
 }
 
 export async function updatePlaySessionAction(
@@ -88,5 +88,5 @@ export async function updatePlaySessionAction(
 
   revalidatePath('/dashboard/sessions')
   revalidatePath(`/dashboard/games/${boardGameId}`)
-  redirect(`/dashboard/games/${boardGameId}`)
+  redirect(`/dashboard/sessions`)
 }

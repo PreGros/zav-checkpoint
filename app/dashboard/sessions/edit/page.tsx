@@ -1,3 +1,5 @@
+'use server'
+
 import { db } from '@/db'
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
@@ -5,16 +7,38 @@ import { notFound, redirect } from 'next/navigation'
 import { SessionFormPage } from '@/app/dashboard/sessions/_components/session-form-page'
 
 export default async function EditSessionPage({
-  params,
+  searchParams,
 }: {
-  params: Promise<{ id: string; sessionId: string }>
+  searchParams: Promise<{ id: string; sessionId: string }>
 }) {
-  const { id, sessionId } = await params
+  const { id, sessionId } = await searchParams
   const gameId = Number(id)
   const playSessionId = Number(sessionId)
 
   const authSession = await auth.api.getSession({ headers: await headers() })
   if (!authSession) redirect('/login')
+
+  const sessionOwner = await db
+    .selectFrom('play_session')
+    .where('id', '=', playSessionId)
+    .select('created_by_user_id')
+    .executeTakeFirst()
+
+  if (!sessionOwner) notFound()
+
+  const isCreator = sessionOwner.created_by_user_id === authSession.user.id
+
+  const isParticipant = isCreator
+    ? true
+    : await db
+        .selectFrom('play_session_participant')
+        .where('play_session_id', '=', playSessionId)
+        .where('user_id', '=', authSession.user.id)
+        .select('id')
+        .executeTakeFirst()
+        .then((row) => !!row)
+
+  if (!isParticipant) notFound()
 
   const [game, playSession, participants, expansionLinks, expansions] = await Promise.all([
     db.selectFrom('board_game').where('id', '=', gameId).select(['id', 'title']).executeTakeFirst(),
