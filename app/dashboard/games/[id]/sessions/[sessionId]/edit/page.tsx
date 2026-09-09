@@ -1,0 +1,59 @@
+import { db } from '@/db'
+import { auth } from '@/auth'
+import { headers } from 'next/headers'
+import { notFound, redirect } from 'next/navigation'
+import { SessionForm } from '../../session-form'
+import { updatePlaySessionAction } from '../../actions'
+
+export default async function EditSessionPage({
+  params,
+}: {
+  params: Promise<{ id: string; sessionId: string }>
+}) {
+  const { id, sessionId } = await params
+  const gameId = Number(id)
+  const playSessionId = Number(sessionId)
+
+  const authSession = await auth.api.getSession({ headers: await headers() })
+  if (!authSession) redirect('/login')
+
+  const [game, playSession, participants, expansionLinks, expansions] = await Promise.all([
+    db.selectFrom('board_game').where('id', '=', gameId).select(['id', 'title']).executeTakeFirst(),
+    db.selectFrom('play_session').where('id', '=', playSessionId).selectAll().executeTakeFirst(),
+    db.selectFrom('play_session_participant').where('play_session_id', '=', playSessionId).selectAll().execute(),
+    db.selectFrom('play_session_expansion').where('play_session_id', '=', playSessionId).select('expansion_id').execute(),
+    db.selectFrom('expansion')
+      .innerJoin('user_owned_expansion', (join) =>
+        join.onRef('user_owned_expansion.expansion_id', '=', 'expansion.id').on('user_owned_expansion.user_id', '=', authSession.user.id)
+      )
+      .where('base_game_id', '=', gameId)
+      .select(['expansion.id', 'expansion.name'])
+      .execute(),
+  ])
+
+  if (!game || !playSession) notFound()
+
+  return (
+    <div>
+      <h1>Upravit partii: {game.title}</h1>
+      <SessionForm
+        boardGameId={game.id}
+        expansions={expansions}
+        initialData={{
+          playedAt: new Date(playSession.played_at).toISOString().slice(0, 16),
+          durationMinutes: playSession.duration_minutes,
+          notes: playSession.notes,
+          expansionIds: expansionLinks.map((e) => e.expansion_id),
+          participants: participants.map((p) => ({
+            key: `existing-${p.id}`,
+            userId: p.user_id,
+            displayName: p.display_name,
+            score: p.score?.toString() ?? '',
+            isWinner: p.is_winner,
+          })),
+        }}
+        onSubmit={updatePlaySessionAction.bind(null, gameId, playSessionId)}
+      />
+    </div>
+  )
+}

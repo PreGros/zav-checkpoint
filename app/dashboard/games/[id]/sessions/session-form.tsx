@@ -3,7 +3,7 @@
 import { useState, useEffect, useTransition } from 'react'
 import { useSession } from '@/lib/auth-client'
 import { ParticipantRow, type ParticipantData } from './participant-row'
-import { createPlaySessionAction } from './actions'
+import { ParticipantInput } from '@/lib/play-sessions'
 
 let keyCounter = 0
 function newKey() {
@@ -11,23 +11,49 @@ function newKey() {
   return `participant-${keyCounter}`
 }
 
+export interface SessionFormInitialData {
+  playedAt: string
+  durationMinutes: number | null
+  notes: string | null
+  participants: ParticipantData[]
+  expansionIds: number[]
+}
+
 export function SessionForm({
   boardGameId,
   expansions,
+  initialData,
+  onSubmit,
 }: {
   boardGameId: number
   expansions: { id: number; name: string }[]
+  initialData?: SessionFormInitialData
+  onSubmit: (data: {
+    playedAt: string
+    durationMinutes: number | null
+    notes: string | null
+    participants: ParticipantInput[]
+    expansionIds: number[]
+  }) => Promise<void>
 }) {
   const { data: session } = useSession()
-  const [playedAt, setPlayedAt] = useState(new Date().toISOString().slice(0, 16))
-  const [durationMinutes, setDurationMinutes] = useState('')
-  const [notes, setNotes] = useState('')
-  const [selectedExpansionIds, setSelectedExpansionIds] = useState<number[]>([])
-  const [participants, setParticipants] = useState<ParticipantData[]>([])
+  const [playedAt, setPlayedAt] = useState(
+    initialData?.playedAt ?? new Date().toISOString().slice(0, 16)
+  )
+  const [durationMinutes, setDurationMinutes] = useState(
+    initialData?.durationMinutes?.toString() ?? ''
+  )
+  const [notes, setNotes] = useState(initialData?.notes ?? '')
+  const [selectedExpansionIds, setSelectedExpansionIds] = useState<number[]>(
+    initialData?.expansionIds ?? []
+  )
+  const [participants, setParticipants] = useState<ParticipantData[]>(
+    initialData?.participants ?? []
+  )
   const [isPending, startTransition] = useTransition()
 
   useEffect(() => {
-    if (session?.user && participants.length === 0) {
+    if (!initialData && session?.user && participants.length === 0) {
       setParticipants([
         {
           key: newKey(),
@@ -38,8 +64,8 @@ export function SessionForm({
         },
       ])
     }
-  }, [session, participants.length])
-  
+  }, [session, participants.length, initialData])
+
   const addParticipant = () => {
     setParticipants((prev) => [
       ...prev,
@@ -66,7 +92,7 @@ export function SessionForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     startTransition(async () => {
-      await createPlaySessionAction(boardGameId, {
+      await onSubmit({
         playedAt: new Date(playedAt).toISOString(),
         durationMinutes: durationMinutes ? Number(durationMinutes) : null,
         notes: notes || null,
@@ -133,11 +159,10 @@ export function SessionForm({
             participant={participant}
             onChange={(updated) => updateParticipant(participant.key, updated)}
             onRemove={() => removeParticipant(participant.key)}
-            removable={index > 0}
+            removable={participants.length > 1}
             excludeUserIds={participants
               .filter((p) => p.key !== participant.key && p.userId)
-              .map((p) => p.userId as string)
-            }
+              .map((p) => p.userId as string)}
           />
         ))}
         <button type="button" onClick={addParticipant}>

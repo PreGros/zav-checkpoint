@@ -79,6 +79,7 @@ export default async function SessionsPage() {
                   ))}
                 </ul>
                 {s.notes && <p>{s.notes}</p>}
+                <Link href={`/dashboard/games/${s.board_game_id}/sessions/${s.id}/edit`}>Upravit</Link>
               </li>
             )
           })}
