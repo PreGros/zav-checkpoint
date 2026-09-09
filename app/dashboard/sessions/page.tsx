@@ -41,7 +41,7 @@ export default async function SessionsPage() {
       ? await db
           .selectFrom('play_session_participant')
           .where('play_session_id', 'in', sessionIds)
-          .select(['play_session_id', 'user_id', 'display_name', 'is_winner', 'score'])
+          .select(['play_session_id', 'display_name', 'is_winner', 'score'])
           .execute()
       : []
 
@@ -54,36 +54,65 @@ export default async function SessionsPage() {
 
   return (
     <div>
-      <h1>Herní historie</h1>
+      <h1 className="mb-6 font-display text-3xl font-semibold text-neutral-10">Herní historie</h1>
+
       {sessions.length === 0 ? (
-        <p>Zatím jsi nezaznamenal žádnou partii.</p>
+        <div className="rounded-xl border border-dashed border-neutral-variant-80 bg-neutral-99 p-12 text-center">
+          <p className="text-neutral-40">Zatím jsi nezaznamenal žádnou partii.</p>
+        </div>
       ) : (
-        <ul>
+        <div className="space-y-3">
           {sessions.map((s) => {
             const sessionParticipants = participantsBySessionId.get(s.id) ?? []
-            const winner = sessionParticipants.find((p) => p.is_winner)
 
             return (
-              <li key={s.id}>
-                <Link href={`/dashboard/games/${s.board_game_id}`}>{s.game_title}</Link>
-                {' — '}
-                {new Date(s.played_at).toLocaleDateString('cs-CZ')}
-                {s.duration_minutes && `, ${s.duration_minutes} min`}
-                <ul>
+              <div
+                key={s.id}
+                className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <Link
+                      href={`/dashboard/games/${s.board_game_id}`}
+                      className="font-display text-lg font-semibold text-neutral-10 hover:text-primary"
+                    >
+                      {s.game_title}
+                    </Link>
+                    <p className="text-sm text-neutral-40">
+                      {new Date(s.played_at).toLocaleDateString('cs-CZ')}
+                      {s.duration_minutes && ` · ${s.duration_minutes} min`}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/dashboard/games/${s.board_game_id}/sessions/${s.id}/edit`}
+                    className="rounded-full border border-neutral-variant-80 px-3 py-1 text-xs text-neutral-20 hover:bg-neutral-90"
+                  >
+                    Upravit
+                  </Link>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
                   {sessionParticipants.map((p, i) => (
-                    <li key={i}>
-                      {p.user_id ? p.display_name + ' ✅' : p.display_name}
-                      {p.score !== null && ` (${p.score} bodů)`}
-                      {p.is_winner && ' 🏆'}
-                    </li>
+                    <span
+                      key={i}
+                      className={
+                        p.is_winner
+                          ? 'rounded-full bg-tertiary-container px-3 py-1 text-sm font-medium text-tertiary-on'
+                          : 'rounded-full bg-neutral-90 px-3 py-1 text-sm text-neutral-20'
+                      }
+                    >
+                      {p.is_winner && '🏆 '}
+                      {p.display_name}
+                      {p.score !== null && ` · ${p.score}`}
+                    </span>
                   ))}
-                </ul>
-                {s.notes && <p>{s.notes}</p>}
-                <Link href={`/dashboard/games/${s.board_game_id}/sessions/${s.id}/edit`}>Upravit</Link>
-              </li>
+                </div>
+
+                {s.notes && <p className="mt-3 text-sm text-neutral-40">{s.notes}</p>}
+              </div>
             )
           })}
-        </ul>
+        </div>
       )}
     </div>
   )

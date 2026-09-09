@@ -64,5 +64,5 @@ export async function updatePlaySessionAction(
   })
 
   revalidatePath('/dashboard/sessions')
-  redirect(`/dashboard/games/${gameId}`)
+  redirect(`/dashboard/sessions`)
 }

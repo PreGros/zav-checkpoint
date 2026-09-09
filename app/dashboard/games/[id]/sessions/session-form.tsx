@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { useSession } from '@/lib/auth-client'
 import { ParticipantRow, type ParticipantData } from './participant-row'
-import { ParticipantInput } from '@/lib/play-sessions'
+import type { ParticipantInput } from '@/lib/play-sessions'
 
 let keyCounter = 0
 function newKey() {
@@ -36,6 +37,7 @@ export function SessionForm({
     expansionIds: number[]
   }) => Promise<void>
 }) {
+  const router = useRouter()
   const { data: session } = useSession()
   const [playedAt, setPlayedAt] = useState(
     initialData?.playedAt ?? new Date().toISOString().slice(0, 16)
@@ -110,69 +112,108 @@ export function SessionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label>
-        Kdy se hrálo
-        <input
-          type="datetime-local"
-          value={playedAt}
-          onChange={(e) => setPlayedAt(e.target.value)}
-          required
-        />
-      </label>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-neutral-40">Kdy se hrálo</span>
+            <input
+              type="datetime-local"
+              value={playedAt}
+              onChange={(e) => setPlayedAt(e.target.value)}
+              required
+              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"
+            />
+          </label>
 
-      <label>
-        Délka (minuty)
-        <input
-          type="number"
-          value={durationMinutes}
-          onChange={(e) => setDurationMinutes(e.target.value)}
-        />
-      </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-neutral-40">Délka (minuty)</span>
+            <input
+              type="number"
+              value={durationMinutes}
+              onChange={(e) => setDurationMinutes(e.target.value)}
+              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"
+            />
+          </label>
+        </div>
 
-      <label>
-        Poznámka
-        <textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </label>
+        <label className="mt-4 block">
+          <span className="mb-1 block text-sm font-medium text-neutral-40">Poznámka</span>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"
+          />
+        </label>
+      </div>
 
       {expansions.length > 0 && (
-        <fieldset>
-          <legend>Hrané expanze</legend>
-          {expansions.map((exp) => (
-            <label key={exp.id}>
-              <input
-                type="checkbox"
-                checked={selectedExpansionIds.includes(exp.id)}
-                onChange={() => toggleExpansion(exp.id)}
-              />
-              {exp.name}
-            </label>
-          ))}
-        </fieldset>
+        <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
+          <h2 className="mb-3 font-display text-lg font-semibold text-neutral-10">Hrané expanze</h2>
+          <div className="flex flex-wrap gap-2">
+            {expansions.map((exp) => {
+              const isSelected = selectedExpansionIds.includes(exp.id)
+              return (
+                <button
+                  key={exp.id}
+                  type="button"
+                  onClick={() => toggleExpansion(exp.id)}
+                  className={
+                    isSelected
+                      ? 'rounded-full bg-secondary-container px-3 py-1.5 text-sm font-medium text-neutral-10'
+                      : 'rounded-full border border-neutral-variant-80 px-3 py-1.5 text-sm text-neutral-40 hover:bg-neutral-90'
+                  }
+                >
+                  {exp.name}
+                </button>
+              )
+            })}
+          </div>
+        </div>
       )}
 
-      <fieldset>
-        <legend>Hráči</legend>
-        {participants.map((participant, index) => (
-          <ParticipantRow
-            key={participant.key}
-            participant={participant}
-            onChange={(updated) => updateParticipant(participant.key, updated)}
-            onRemove={() => removeParticipant(participant.key)}
-            removable={participants.length > 1}
-            excludeUserIds={participants
-              .filter((p) => p.key !== participant.key && p.userId)
-              .map((p) => p.userId as string)}
-          />
-        ))}
-        <button type="button" onClick={addParticipant}>
+      <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
+        <h2 className="mb-3 font-display text-lg font-semibold text-neutral-10">Hráči</h2>
+        <div className="space-y-2">
+          {participants.map((participant, index) => (
+            <ParticipantRow
+              key={participant.key}
+              participant={participant}
+              onChange={(updated) => updateParticipant(participant.key, updated)}
+              onRemove={() => removeParticipant(participant.key)}
+              removable={participants.length > 1}
+              excludeUserIds={participants
+                .filter((p) => p.key !== participant.key && p.userId)
+                .map((p) => p.userId as string)}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={addParticipant}
+          className="mt-3 rounded-full border border-dashed border-neutral-variant-80 px-4 py-2 text-sm text-neutral-40 hover:bg-neutral-90"
+        >
           + Přidat hráče
         </button>
-      </fieldset>
+      </div>
 
-      <button type="submit" disabled={isPending}>
-        {isPending ? 'Ukládám...' : 'Uložit partii'}
-      </button>
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="rounded-full border border-neutral-variant-80 px-5 py-2.5 text-sm font-medium text-neutral-20 hover:bg-neutral-90"
+        >
+          Zrušit
+        </button>
+        <button
+          type="submit"
+          disabled={isPending}
+          className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-on hover:opacity-90"
+        >
+          {isPending ? 'Ukládám...' : 'Uložit partii'}
+        </button>
+      </div>
     </form>
   )
 }
