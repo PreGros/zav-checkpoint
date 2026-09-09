@@ -47,7 +47,7 @@ export function ParticipantRow({
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-variant-90 bg-neutral-95 p-3">
-      <div className="relative min-w-[10rem] flex-1">
+      <div className="relative min-w-40 flex-1">
         <input
           type="text"
           value={participant.displayName}

@@ -54,7 +54,15 @@ export default async function SessionsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 font-display text-3xl font-semibold text-neutral-10">Herní historie</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="font-display text-3xl font-semibold text-neutral-10">Herní historie</h1>
+        <Link
+          href="/dashboard/sessions/new"
+          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-on hover:opacity-90"
+        >
+          + Nová partie
+        </Link>
+      </div>
 
       {sessions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-variant-80 bg-neutral-99 p-12 text-center">
