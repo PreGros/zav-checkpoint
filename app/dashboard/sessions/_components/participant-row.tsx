@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { searchUsersAction } from '../actions'
+import { useSession } from '@/lib/auth-client'
 
 export interface ParticipantData {
   key: string
@@ -15,15 +16,19 @@ export function ParticipantRow({
   participant,
   onChange,
   onRemove,
-  removable,
+  sessionCreatorId,
   excludeUserIds,
+  isCreateMode,
 }: {
   participant: ParticipantData
   onChange: (updated: ParticipantData) => void
   onRemove: () => void
-  removable: boolean
+  sessionCreatorId?: string
+  isCreateMode: boolean
   excludeUserIds: string[]
 }) {
+  const { data: session } = useSession()
+  
   const [searchResults, setSearchResults] = useState<{ id: string; name: string; email: string }[]>([])
   const [isPending, startTransition] = useTransition()
 
@@ -45,20 +50,33 @@ export function ParticipantRow({
     setSearchResults([])
   }
 
+  const canEdit =
+    isCreateMode ||
+    session?.user?.id === participant.userId ||
+    session?.user?.id === sessionCreatorId
+
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-neutral-variant-90 bg-neutral-95 p-3">
+    <div className={`flex flex-wrap items-center gap-2 rounded-lg border border-neutral-variant-90 bg-neutral-95 p-3`}>
       <div className="relative min-w-40 flex-1">
         <input
           type="text"
+          disabled={(session?.user?.id === participant.userId) || ((session?.user?.id !== sessionCreatorId) && (!isCreateMode))}
           value={participant.displayName}
           onChange={(e) => handleNameChange(e.target.value)}
           placeholder="Jméno hráče"
-          className="w-full rounded-full border border-neutral-variant-80 bg-neutral-99 px-3 py-1.5 text-sm text-neutral-10"
+          className="w-full rounded-full border border-neutral-variant-80 bg-neutral-99 px-3 py-1.5 text-sm text-neutral-10 disabled:opacity-50"
         />
         {participant.userId && (
-          <span className="absolute -top-2 right-2 rounded-full bg-secondary-container px-1.5 text-[10px] font-medium text-neutral-10">
-            účet
+          <div className="absolute -top-2 left-2 flex gap-1">
+          <span className={`rounded-full ${participant.userId === sessionCreatorId ? 'bg-tertiary-container' : 'bg-secondary-container'} px-1.5 py-0.5 text-[10px] font-medium text-neutral-10`}>
+            {participant.userId === sessionCreatorId ? 'Tvůrce' : 'Uživatel'}
           </span>
+
+          {session?.user?.id === participant.userId && 
+          <span className="rounded-full bg-primary-container px-1.5 py-0.5 text-[10px] font-medium text-neutral-10">
+            Já
+          </span>}
+        </div>
         )}
 
         {searchResults.length > 0 && (
@@ -80,33 +98,34 @@ export function ParticipantRow({
 
       <input
         type="number"
+        disabled={!canEdit}
         value={participant.score}
         onChange={(e) => onChange({ ...participant, score: e.target.value })}
         placeholder="Skóre"
-        className="w-20 rounded-full border border-neutral-variant-80 bg-neutral-99 px-3 py-1.5 text-sm text-neutral-10"
+        className="w-20 rounded-full border border-neutral-variant-80 bg-neutral-99 px-3 py-1.5 text-sm text-neutral-10 disabled:opacity-50"
       />
 
       <button
         type="button"
+        disabled={!canEdit}
         onClick={() => onChange({ ...participant, isWinner: !participant.isWinner })}
         className={
           participant.isWinner
-            ? 'rounded-full bg-tertiary-container px-3 py-1.5 text-sm font-medium text-tertiary-on'
-            : 'rounded-full border border-neutral-variant-80 px-3 py-1.5 text-sm text-neutral-40 hover:bg-neutral-90'
+            ? 'rounded-full bg-tertiary-container px-3 py-1.5 text-sm font-medium text-tertiary-on disabled:hover:bg-transparent disabled:opacity-50'
+            : 'rounded-full border border-neutral-variant-80 px-3 py-1.5 text-sm text-neutral-40 hover:bg-neutral-90 disabled:hover:bg-transparent disabled:opacity-50'
         }
       >
         🏆 Vítěz
       </button>
 
-      {removable && (
-        <button
-          type="button"
-          onClick={onRemove}
-          className="rounded-full border border-error px-3 py-1.5 text-sm text-error hover:bg-error-container"
-        >
-          Odebrat
-        </button>
-      )}
+      <button
+        type="button"
+        disabled={!canEdit || participant.userId === sessionCreatorId}
+        onClick={onRemove}
+        className="w-20 rounded-full border border-error px-3 py-1.5 text-sm text-error hover:bg-error-container disabled:opacity-50 disabled:hover:bg-transparent"
+      >
+        Odebrat
+      </button>
     </div>
   )
 }

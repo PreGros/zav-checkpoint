@@ -71,17 +71,17 @@ export interface UpdatePlaySessionInput {
   expansionIds: number[]
 }
 
-export async function updatePlaySession(input: UpdatePlaySessionInput) {
+export async function updatePlaySessionOwner(input: UpdatePlaySessionInput) {
   return db.transaction().execute(async (trx) => {
     await trx
-      .updateTable('play_session')
-      .set({
-        played_at: input.playedAt.toISOString(),
-        duration_minutes: input.durationMinutes,
-        notes: input.notes,
-      })
-      .where('id', '=', input.sessionId)
-      .execute()
+    .updateTable('play_session')
+    .set({
+      played_at: input.playedAt.toISOString(),
+      duration_minutes: input.durationMinutes,
+      notes: input.notes,
+    })
+    .where('id', '=', input.sessionId)
+    .execute()
 
     await trx
       .deleteFrom('play_session_participant')
@@ -117,6 +117,41 @@ export async function updatePlaySession(input: UpdatePlaySessionInput) {
             expansion_id: expansionId,
           }))
         )
+        .execute()
+    }
+  })
+}
+
+export async function updatePlaySessionParticipant(participantId: string, input: UpdatePlaySessionInput) {
+  return db.transaction().execute(async (trx) => {
+    await trx
+      .updateTable('play_session')
+      .set({
+        notes: input.notes,
+      })
+      .where('id', '=', input.sessionId)
+      .execute()
+
+    const participant = input.participants.find(
+      (p) => p.userId === participantId,
+    )
+
+    if (participant) {
+      await trx
+        .updateTable('play_session_participant')
+        .set({
+          display_name: participant.displayName,
+          score: participant.score,
+          is_winner: participant.isWinner,
+        })
+        .where('play_session_id', '=', input.sessionId)
+        .where('user_id', '=', participantId)
+        .execute()
+    } else {
+      await trx
+        .deleteFrom('play_session_participant')
+        .where('play_session_id', '=', input.sessionId)
+        .where('user_id', '=', participantId)
         .execute()
     }
   })

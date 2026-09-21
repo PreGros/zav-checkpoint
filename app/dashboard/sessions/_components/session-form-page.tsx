@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useTransition } from 'react'
 import { GamePicker } from './game-picker'
-import { SessionForm, type SessionFormInitialData } from './session-form'
+import { SessionForm, type SessionFormInitialData, type SessionFormMode } from './session-form'
 import {
   createPlaySessionAction,
   updatePlaySessionAction,
@@ -11,15 +11,19 @@ import {
 import type { ParticipantInput } from '@/lib/play-sessions'
 
 export function SessionFormPage({
+  mode,
   initialGame,
   initialExpansions,
   initialData,
   sessionId,
+  sessionCreatorId,
 }: {
+  mode: SessionFormMode
   initialGame?: { id: number; title: string }
   initialExpansions?: { id: number; name: string }[]
   initialData?: SessionFormInitialData
   sessionId?: number
+  sessionCreatorId?: string
 }) {
   const [selectedGame, setSelectedGame] = useState(initialGame ?? null)
   const [expansions, setExpansions] = useState(initialExpansions ?? [])
@@ -73,9 +77,11 @@ export function SessionFormPage({
         <p className="text-sm text-neutral-40">Načítám expanze...</p>
       ) : (
         <SessionForm
+          mode={mode}
           boardGameId={selectedGame.id}
           expansions={expansions}
           initialData={initialData}
+          sessionCreatorId={sessionCreatorId}
           onSubmit={handleSubmit}
         />
       )}

@@ -20,15 +20,21 @@ export interface SessionFormInitialData {
   expansionIds: number[]
 }
 
+export type SessionFormMode = 'create' | 'edit'
+
 export function SessionForm({
+  mode,
   boardGameId,
   expansions,
   initialData,
+  sessionCreatorId,
   onSubmit,
 }: {
+  mode: SessionFormMode
   boardGameId: number
   expansions: { id: number; name: string }[]
   initialData?: SessionFormInitialData
+  sessionCreatorId?: string
   onSubmit: (data: {
     playedAt: string
     durationMinutes: number | null
@@ -111,6 +117,8 @@ export function SessionForm({
     })
   }
 
+  const isCreator = mode === 'create' || session?.user?.id === sessionCreatorId
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="rounded-xl border border-neutral-variant-80 bg-neutral-99 p-5">
@@ -119,10 +127,11 @@ export function SessionForm({
             <span className="mb-1 block text-sm font-medium text-neutral-40">Kdy se hrálo</span>
             <input
               type="datetime-local"
+              disabled={!isCreator}
               value={playedAt}
               onChange={(e) => setPlayedAt(e.target.value)}
               required
-              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"
+              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10 disabled:opacity-60"
             />
           </label>
 
@@ -130,9 +139,10 @@ export function SessionForm({
             <span className="mb-1 block text-sm font-medium text-neutral-40">Délka (minuty)</span>
             <input
               type="number"
+              disabled={!isCreator}
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(e.target.value)}
-              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"
+              className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10 disabled:opacity-60"
             />
           </label>
         </div>
@@ -182,7 +192,8 @@ export function SessionForm({
               participant={participant}
               onChange={(updated) => updateParticipant(participant.key, updated)}
               onRemove={() => removeParticipant(participant.key)}
-              removable={participants.length > 1}
+              sessionCreatorId={sessionCreatorId}
+              isCreateMode={mode === 'create'}
               excludeUserIds={participants
                 .filter((p) => p.key !== participant.key && p.userId)
                 .map((p) => p.userId as string)}
@@ -191,6 +202,7 @@ export function SessionForm({
         </div>
         <button
           type="button"
+          hidden={!isCreator}
           onClick={addParticipant}
           className="mt-3 rounded-full border border-dashed border-neutral-variant-80 px-4 py-2 text-sm text-neutral-40 hover:bg-neutral-90"
         >

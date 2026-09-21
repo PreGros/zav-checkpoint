@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { searchUsers } from '@/lib/users-search'
 import { searchLocalGames } from '@/lib/local-games-search'
-import { createPlaySession, updatePlaySession, type ParticipantInput } from '@/lib/play-sessions'
+import { createPlaySession, updatePlaySessionOwner, updatePlaySessionParticipant, type ParticipantInput } from '@/lib/play-sessions'
 import { db } from '@/db'
 
 export async function searchUsersAction(query: string) {
@@ -77,14 +77,54 @@ export async function updatePlaySessionAction(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
 
-  await updatePlaySession({
-    sessionId,
-    playedAt: new Date(data.playedAt),
-    durationMinutes: data.durationMinutes,
-    notes: data.notes,
-    participants: data.participants,
-    expansionIds: data.expansionIds,
-  })
+  const playSession = await db
+    .selectFrom('play_session')
+    .where('id', '=', sessionId)
+    .select('created_by_user_id')
+    .executeTakeFirst()
+
+  if (!playSession) {
+    throw new Error('Partie neexistuje')
+  }
+
+  const isParticipant = await db
+    .selectFrom('play_session_participant')
+    .where('play_session_id', '=', sessionId)
+    .where('user_id', '=', session.user.id)
+    .select('user_id')
+    .executeTakeFirst()
+  const isCreator = playSession.created_by_user_id === session.user.id
+  if (!isParticipant && !isCreator) {
+    throw new Error('Musíš být účastníkem partie')
+  }
+
+  const inNewParticipants = data.participants.some((p) => p.userId === session.user.id)
+  if (!inNewParticipants && isCreator) {
+    throw new Error('Jako tvůrce musíš být účastníkem partie')
+  }
+
+  if (isCreator) {
+    await updatePlaySessionOwner({
+      sessionId,
+      playedAt: new Date(data.playedAt),
+      durationMinutes: data.durationMinutes,
+      notes: data.notes,
+      participants: data.participants,
+      expansionIds: data.expansionIds,
+    })
+  } else {
+    await updatePlaySessionParticipant(
+      session.user.id,
+      {
+        sessionId,
+        playedAt: new Date(data.playedAt),
+        durationMinutes: data.durationMinutes,
+        notes: data.notes,
+        participants: data.participants,
+        expansionIds: data.expansionIds,
+      }
+    )
+  }
 
   revalidatePath('/dashboard/sessions')
   revalidatePath(`/dashboard/games/${boardGameId}`)

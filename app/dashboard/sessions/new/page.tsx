@@ -28,9 +28,9 @@ export default async function NewSessionPage({
       </h1>
 
       {playedGame ? (
-        <SessionFormPage initialGame={playedGame} />
+        <SessionFormPage mode="create" initialGame={playedGame} />
       ) : (
-        <SessionFormPage/>
+        <SessionFormPage mode="create"/>
       )}
     </div>
   )

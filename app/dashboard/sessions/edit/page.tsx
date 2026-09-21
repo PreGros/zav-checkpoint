@@ -1,5 +1,3 @@
-'use server'
-
 import { db } from '@/db'
 import { auth } from '@/auth'
 import { headers } from 'next/headers'
@@ -18,15 +16,15 @@ export default async function EditSessionPage({
   const authSession = await auth.api.getSession({ headers: await headers() })
   if (!authSession) redirect('/login')
 
-  const sessionOwner = await db
+  const playSession_owner = await db
     .selectFrom('play_session')
     .where('id', '=', playSessionId)
     .select('created_by_user_id')
     .executeTakeFirst()
 
-  if (!sessionOwner) notFound()
+  if (!playSession_owner) notFound()
 
-  const isCreator = sessionOwner.created_by_user_id === authSession.user.id
+  const isCreator = playSession_owner.created_by_user_id === authSession.user.id
 
   const isParticipant = isCreator
     ? true
@@ -62,9 +60,11 @@ export default async function EditSessionPage({
         Upravit partii: {game.title}
       </h1>
       <SessionFormPage
+        mode="edit"
         initialGame={game}
         initialExpansions={expansions}
         sessionId={playSessionId}
+        sessionCreatorId={playSession.created_by_user_id}
         initialData={{
           playedAt: new Date(playSession.played_at).toISOString().slice(0, 16),
           durationMinutes: playSession.duration_minutes,
