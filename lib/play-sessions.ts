@@ -17,7 +17,18 @@ export interface CreatePlaySessionInput {
   expansionIds: number[]
 }
 
+function assertNoDuplicateParticipants(participants: ParticipantInput[]) {
+  const userIds = participants.map((p) => p.userId).filter((id): id is string => id !== null)
+  const uniqueUserIds = new Set(userIds)
+
+  if (uniqueUserIds.size !== userIds.length) {
+    throw new Error('Jeden hráč nemůže být v partii uvedený vícekrát')
+  }
+}
+
 export async function createPlaySession(input: CreatePlaySessionInput) {
+  assertNoDuplicateParticipants(input.participants)
+
   return db.transaction().execute(async (trx) => {
     const session = await trx
       .insertInto('play_session')
@@ -72,6 +83,8 @@ export interface UpdatePlaySessionInput {
 }
 
 export async function updatePlaySessionOwner(input: UpdatePlaySessionInput) {
+  assertNoDuplicateParticipants(input.participants)
+  
   return db.transaction().execute(async (trx) => {
     await trx
     .updateTable('play_session')
