@@ -4,6 +4,14 @@ import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { SessionFormPage } from '@/app/dashboard/sessions/_components/session-form-page'
 
+function toDatetimeLocal(date: Date | string) {
+  const d = new Date(date)
+  const offset = d.getTimezoneOffset()
+  const localDate = new Date(d.getTime() - offset * 60_000)
+
+  return localDate.toISOString().slice(0, 16)
+}
+
 export default async function EditSessionPage({
   searchParams,
 }: {
@@ -66,7 +74,7 @@ export default async function EditSessionPage({
         sessionId={playSessionId}
         sessionCreatorId={playSession.created_by_user_id}
         initialData={{
-          playedAt: new Date(playSession.played_at).toISOString().slice(0, 16),
+          playedAt: toDatetimeLocal(playSession.played_at),
           durationMinutes: playSession.duration_minutes,
           notes: playSession.notes,
           expansionIds: expansionLinks.map((e) => e.expansion_id),

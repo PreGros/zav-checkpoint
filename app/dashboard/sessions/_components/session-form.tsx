@@ -22,6 +22,13 @@ export interface SessionFormInitialData {
 
 export type SessionFormMode = 'create' | 'edit'
 
+function toDatetimeLocal(date: Date) {
+  const offset = date.getTimezoneOffset()
+  const localDate = new Date(date.getTime() - offset * 60_000)
+
+  return localDate.toISOString().slice(0, 16)
+}
+
 export function SessionForm({
   mode,
   boardGameId,
@@ -46,7 +53,7 @@ export function SessionForm({
   const router = useRouter()
   const { data: session } = useSession()
   const [playedAt, setPlayedAt] = useState(
-    initialData?.playedAt ?? new Date().toISOString().slice(0, 16)
+    initialData?.playedAt ?? toDatetimeLocal(new Date())
   )
   const [durationMinutes, setDurationMinutes] = useState(
     initialData?.durationMinutes?.toString() ?? ''

@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { searchUsers } from '@/lib/users-search'
 import { searchLocalGames } from '@/lib/local-games-search'
-import { createPlaySession, updatePlaySessionOwner, updatePlaySessionParticipant, type ParticipantInput } from '@/lib/play-sessions'
+import { createPlaySession, deletePlaySession, leavePlaySession, updatePlaySessionOwner, updatePlaySessionParticipant, type ParticipantInput } from '@/lib/play-sessions'
 import { db } from '@/db'
 
 export async function searchUsersAction(query: string) {
@@ -48,6 +48,8 @@ export async function createPlaySessionAction(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
 
+  if (data.participants.length > 20) throw new Error('Tak velký stůl pro tolik lidí neexistuje. Zkontroluj počet účastníků.')
+
   const sessionId = await createPlaySession({
     boardGameId,
     createdByUserId: session.user.id,
@@ -76,6 +78,8 @@ export async function updatePlaySessionAction(
 ) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
+
+  if (data.participants.length > 20) throw new Error('Tak velký stůl pro tolik lidí neexistuje. Zkontroluj počet účastníků.')
 
   const playSession = await db
     .selectFrom('play_session')
@@ -128,5 +132,58 @@ export async function updatePlaySessionAction(
 
   revalidatePath('/dashboard/sessions')
   revalidatePath(`/dashboard/games/${boardGameId}`)
+  redirect(`/dashboard/sessions`)
+}
+
+export async function deleteSessionAction(sessionId: number) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) throw new Error('Nejsi přihlášený')
+
+  const playSession = await db
+    .selectFrom('play_session')
+    .where('id', '=', sessionId)
+    .select('created_by_user_id')
+    .executeTakeFirst()
+
+  if (!playSession) {
+    throw new Error('Partie neexistuje')
+  }
+
+  if (session.user.id !== playSession?.created_by_user_id) {
+    throw new Error('Musíš být tvůrcem partie')
+  }
+
+  await deletePlaySession(sessionId)
+
+  revalidatePath('/dashboard/sessions')
+  redirect(`/dashboard/sessions`)
+}
+
+export async function leaveSessionAction(sessionId: number, userId: string) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) throw new Error('Nejsi přihlášený')
+
+  if (session.user.id !== userId) throw new Error('Opustit skupinu může pouze sám účastník.')
+
+  const playSession = await db
+    .selectFrom('play_session')
+    .where('id', '=', sessionId)
+    .select('created_by_user_id')
+    .executeTakeFirst()
+
+  if (!playSession) throw new Error('Daná partie neexistuje.')
+
+  const isParticipant = await db
+    .selectFrom('play_session_participant')
+    .where('play_session_id', '=', sessionId)
+    .where('user_id', '=', userId)
+    .select('user_id')
+    .executeTakeFirst()
+
+  if (!isParticipant) throw new Error('Nejsi účastník partie.')
+
+  await leavePlaySession(sessionId, userId)
+
+  revalidatePath('/dashboard/sessions')
   redirect(`/dashboard/sessions`)
 }

@@ -169,3 +169,18 @@ export async function updatePlaySessionParticipant(participantId: string, input:
     }
   })
 }
+
+export async function deletePlaySession(sessionId: number) {
+  return db
+      .deleteFrom('play_session')
+      .where('id', '=', sessionId)
+      .execute()
+}
+
+export async function leavePlaySession(sessionId: number, userId: string) {
+  return db
+      .deleteFrom('play_session_participant')
+      .where('play_session_id', '=', sessionId)
+      .where('user_id', '=', userId)
+      .execute()
+}
