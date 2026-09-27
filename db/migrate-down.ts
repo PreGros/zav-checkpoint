@@ -1,7 +1,11 @@
 import * as path from 'path'
+import { fileURLToPath } from 'url'
 import { promises as fs } from 'fs'
 import { Migrator, FileMigrationProvider } from 'kysely/migration'
 import { db } from './index'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 
 async function migrateDown() {
   const migrator = new Migrator({
