@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { IBM_Plex_Serif, IBM_Plex_Sans } from 'next/font/google'
+import { IBM_Plex_Serif, IBM_Plex_Sans, Geist } from 'next/font/google'
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 const plexSerif = IBM_Plex_Serif({
   subsets: ['latin', 'latin-ext'],
@@ -21,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="cs" className={`${plexSerif.variable} ${plexSans.variable} h-full antialiased`}>
+    <html lang="cs" className={cn("h-full", "antialiased", plexSerif.variable, plexSans.variable, "font-sans", geist.variable)}>
       <body className="min-h-full flex flex-col font-body">{children}</body>
     </html>
   );
