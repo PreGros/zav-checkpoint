@@ -8,6 +8,11 @@ import { searchUsers } from '@/lib/users-search'
 import { searchLocalGames } from '@/lib/local-games-search'
 import { createPlaySession, deletePlaySession, leavePlaySession, updatePlaySessionOwner, updatePlaySessionParticipant, type ParticipantInput } from '@/lib/play-sessions'
 import { db } from '@/db'
+import {
+  canEditPlaySession,
+  canDeletePlaySession,
+  canLeavePlaySession,
+} from '@/lib/permissions/play-sessions'
 
 export async function searchUsersAction(query: string) {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -84,30 +89,41 @@ export async function updatePlaySessionAction(
   const playSession = await db
     .selectFrom('play_session')
     .where('id', '=', sessionId)
-    .select('created_by_user_id')
+    .select(['created_by_user_id','board_game_id'])
     .executeTakeFirst()
 
   if (!playSession) {
     throw new Error('Partie neexistuje')
   }
 
-  const isParticipant = await db
-    .selectFrom('play_session_participant')
-    .where('play_session_id', '=', sessionId)
-    .where('user_id', '=', session.user.id)
-    .select('user_id')
-    .executeTakeFirst()
+  const isParticipant = !!(await db
+  .selectFrom('play_session_participant')
+  .where('play_session_id', '=', sessionId)
+  .where('user_id', '=', session.user.id)
+  .select('user_id')
+  .executeTakeFirst())
   const isCreator = playSession.created_by_user_id === session.user.id
-  if (!isParticipant && !isCreator) {
-    throw new Error('Musíš být účastníkem partie')
+  const isAdmin = false // TODO: Implement admin 
+
+  if (
+    !canEditPlaySession({
+      isAdmin,
+      isCreator,
+      isParticipant,
+    })
+  ) {
+    throw new Error('Nemáš oprávnění upravovat tuto partii')
   }
 
-  const inNewParticipants = data.participants.some((p) => p.userId === session.user.id)
-  if (!inNewParticipants && isCreator) {
-    throw new Error('Jako tvůrce musíš být účastníkem partie')
+  const creatorIsStillParticipant = data.participants.some(
+  (p) => p.userId === playSession.created_by_user_id
+  )
+
+  if (!creatorIsStillParticipant) {
+    throw new Error('Tvůrce musí být účastníkem partie')
   }
 
-  if (isCreator) {
+  if (isCreator || isAdmin) {
     await updatePlaySessionOwner({
       sessionId,
       playedAt: new Date(data.playedAt),
@@ -131,7 +147,7 @@ export async function updatePlaySessionAction(
   }
 
   revalidatePath('/dashboard/sessions')
-  revalidatePath(`/dashboard/games/${boardGameId}`)
+  revalidatePath(`/dashboard/games/${playSession.board_game_id}`)
   redirect(`/dashboard/sessions`)
 }
 
@@ -149,8 +165,16 @@ export async function deleteSessionAction(sessionId: number) {
     throw new Error('Partie neexistuje')
   }
 
-  if (session.user.id !== playSession?.created_by_user_id) {
-    throw new Error('Musíš být tvůrcem partie')
+  const isCreator = playSession.created_by_user_id === session.user.id
+  const isAdmin = false
+
+  if (
+    !canDeletePlaySession({
+      isAdmin,
+      isCreator,
+    })
+  ) {
+    throw new Error('Nemáš oprávnění smazat tuto partii')
   }
 
   await deletePlaySession(sessionId)
@@ -163,7 +187,7 @@ export async function leaveSessionAction(sessionId: number, userId: string) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
 
-  if (session.user.id !== userId) throw new Error('Opustit skupinu může pouze sám účastník.')
+  // if (session.user.id !== userId) throw new Error('Opustit skupinu může pouze sám účastník.')
 
   const playSession = await db
     .selectFrom('play_session')
@@ -173,14 +197,22 @@ export async function leaveSessionAction(sessionId: number, userId: string) {
 
   if (!playSession) throw new Error('Daná partie neexistuje.')
 
-  const isParticipant = await db
+  const isSelf = session.user.id === userId
+  const isParticipant = !!(await db
     .selectFrom('play_session_participant')
     .where('play_session_id', '=', sessionId)
     .where('user_id', '=', userId)
     .select('user_id')
-    .executeTakeFirst()
+    .executeTakeFirst())
 
-  if (!isParticipant) throw new Error('Nejsi účastník partie.')
+  if (
+    !canLeavePlaySession({
+      isSelf,
+      isParticipant,
+    })
+  ) {
+    throw new Error('Nemáš oprávnění opustit tuto partii')
+  }
 
   await leavePlaySession(sessionId, userId)
 
