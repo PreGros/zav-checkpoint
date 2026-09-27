@@ -21,6 +21,9 @@ export interface Database {
   play_session: PlaySessionTable
   play_session_participant: PlaySessionParticipantTable
   play_session_expansion: PlaySessionExpansionTable
+  session_invite_whitelist: SessionInviteWhitelistTable
+  session_invite_blacklist: SessionInviteBlacklistTable
+  user_settings: UserSettingsTable
   user: UserTable
 }
 
@@ -192,6 +195,26 @@ export interface PlaySessionExpansionTable {
   play_session_id: number
   expansion_id: number
 }
+
+export interface SessionInviteWhitelistTable {
+  user_id: string
+  target_user_id: string
+  created_at: Generated<ColumnType<Date, string | undefined, never>>
+}
+
+export interface SessionInviteBlacklistTable {
+  user_id: string
+  target_user_id: string
+  created_at: Generated<ColumnType<Date, string | undefined, never>>
+}
+
+export interface UserSettingsTable {
+  user_id: string
+  session_invite_mode: 'all' | 'whitelist' | 'blacklist' | 'none'
+  created_at: Generated<ColumnType<Date, string | undefined, never>>
+}
+
+// --- uživatelé ---
 
 // --- Better Auth
 

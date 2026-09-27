@@ -52,6 +52,7 @@ export default async function SessionsPage() {
           .where('play_session_id', 'in', sessionIds)
           .select([
             'play_session_id',
+            'user_id',
             'display_name',
             'is_winner',
             'score',

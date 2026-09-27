@@ -15,6 +15,7 @@ type Session = {
 
 type Participant = {
   play_session_id: number
+  user_id: string | null
   display_name: string
   is_winner: boolean
   score: number | null
@@ -104,19 +105,43 @@ export function SessionCard({
         {participants.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {participants.map((participant, index) => (
-              <span
-                key={index}
-                className={
-                  participant.is_winner
-                    ? 'rounded-full bg-tertiary-container px-3 py-1 text-sm font-medium text-tertiary-on'
-                    : 'rounded-full bg-neutral-90 px-3 py-1 text-sm text-neutral-20'
-                }
-              >
-                {participant.is_winner && '🏆 '}
-                {participant.display_name}
-                {participant.score !== null &&
-                  ` · ${participant.score}`}
-              </span>
+              <div key={index} className="relative mt-2">
+                <span
+                  className={
+                    participant.is_winner
+                      ? 'block rounded-full bg-tertiary-container px-3 py-1 text-sm font-medium text-tertiary-on'
+                      : 'block rounded-full bg-neutral-90 px-3 py-1 text-sm text-neutral-20'
+                  }
+                >
+                  {participant.is_winner && '🏆 '}
+                  {participant.display_name}
+
+                  {participant.score !== null &&
+                    ` · ${participant.score}`}
+                </span>
+
+                {participant.user_id && (
+                  <div className="absolute -top-2 left-2 flex gap-1">
+                    <span
+                      className={`rounded-full ${
+                        participant.user_id === playSession.created_by_user_id
+                          ? 'bg-tertiary-container'
+                          : 'bg-secondary-container'
+                      } px-1.5 py-0.5 text-[10px] font-medium text-neutral-10`}
+                    >
+                      {participant.user_id === playSession.created_by_user_id
+                        ? 'Tvůrce'
+                        : 'Uživatel'}
+                    </span>
+
+                    {userId === participant.user_id && (
+                      <span className="rounded-full bg-primary-container px-1.5 py-0.5 text-[10px] font-medium text-neutral-10">
+                        Já
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         )}
