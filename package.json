@@ -10,7 +10,8 @@
     "lint": "eslint",
     "db:migrate": "tsx --env-file=.env db/migrate.ts",
     "db:migrate:down": "tsx --env-file=.env db/migrate-down.ts",
-    "worker:bgg": "tsx --env-file=.env scripts/bgg-worker.ts"
+    "worker:bgg": "tsx --env-file=.env scripts/bgg-worker.ts",
+    "db:reset-dev": "./scripts/reset-dev-db.sh"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
