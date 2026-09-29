@@ -210,7 +210,9 @@ export interface SessionInviteBlacklistTable {
 
 export interface UserSettingsTable {
   user_id: string
-  session_invite_mode: 'all' | 'whitelist' | 'blacklist' | 'none'
+  session_invite_mode: Generated<
+    'all' | 'whitelist' | 'blacklist' | 'none'
+  >
   created_at: Generated<ColumnType<Date, string | undefined, never>>
 }
 

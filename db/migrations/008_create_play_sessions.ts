@@ -12,7 +12,7 @@ export async function up(db: Kysely<any>): Promise<void> {
     )
     .addColumn('played_at', 'timestamptz', (col) => col.notNull())
     .addColumn('duration_minutes', 'integer')
-    .addColumn('notes', 'text')
+    .addColumn('notes', 'varchar(1000)')
     .addColumn('created_at', 'timestamptz', (col) =>
       col.notNull().defaultTo(sql`now()`)
     )
@@ -25,7 +25,7 @@ export async function up(db: Kysely<any>): Promise<void> {
         col.notNull().references('play_session.id').onDelete('cascade')
     )
     .addColumn('user_id', 'text', (col) => col.references('user.id').onDelete('set null'))
-    .addColumn('display_name', 'text', (col) => col.notNull())
+    .addColumn('display_name', 'varchar(32)', (col) => col.notNull())
     .addColumn('score', 'integer')
     .addColumn('is_winner', 'boolean', (col) => col.notNull().defaultTo(false))
     .execute()

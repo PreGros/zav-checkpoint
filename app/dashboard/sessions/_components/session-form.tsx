@@ -106,6 +106,10 @@ export function SessionForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (notes.length > 512) {
+      alert('Poznámka nesmí být delší než 512 znaků')
+      return
+    }
     startTransition(async () => {
       await onSubmit({
         playedAt: new Date(playedAt).toISOString(),
@@ -158,6 +162,7 @@ export function SessionForm({
           <span className="mb-1 block text-sm font-medium text-neutral-40">Poznámka</span>
           <textarea
             value={notes}
+            maxLength={512}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
             className="w-full rounded-lg border border-neutral-variant-80 bg-neutral-99 px-3 py-2 text-sm text-neutral-10"

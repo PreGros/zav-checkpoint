@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { searchUsersAction } from '../actions'
+import { searchUsersAction, userAllowCheck } from '../actions'
 import { useSession } from '@/lib/auth-client'
 
 export interface ParticipantData {
@@ -44,6 +44,11 @@ export function ParticipantRow({
       userId: null,
     })
 
+    if (value.length > 32) {
+      alert('Jméno hráče nesmí být delší než 32 znaků')
+      return
+    }
+
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current)
     }
@@ -64,22 +69,26 @@ export function ParticipantRow({
     }, 400)
   }
 
-  const handleSelectUser = (user: {
+  const handleSelectUser = async (user: {
     id: string
     name: string
     email: string
   }) => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current)
+    if (await userAllowCheck(user.id)) {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current)
+      }
+
+      onChange({
+        ...participant,
+        userId: user.id,
+        displayName: user.name,
+      })
+
+      setSearchResults([])
+    } else {
+      alert('Tohoto uživatele nelze přidat do partie.')
     }
-
-    onChange({
-      ...participant,
-      userId: user.id,
-      displayName: user.name,
-    })
-
-    setSearchResults([])
   }
 
   const canEdit =
@@ -92,6 +101,7 @@ export function ParticipantRow({
       <div className="relative min-w-40 flex-1">
         <input
           type="text"
+          maxLength={32}
           disabled={
             session?.user?.id === participant.userId ||
             (session?.user?.id !== sessionCreatorId && !isCreateMode)

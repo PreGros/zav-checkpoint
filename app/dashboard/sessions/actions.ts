@@ -14,6 +14,45 @@ import {
   canLeavePlaySession,
 } from '@/lib/permissions/play-sessions'
 
+export async function userAllowCheck(addedUserId: string) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session) throw new Error('Nejsi přihlášený')
+
+  const addedUserSettings = await db
+    .selectFrom('user_settings')
+    .where('user_id', '=', addedUserId)
+    .select('session_invite_mode')
+    .executeTakeFirstOrThrow()
+
+  if (addedUserSettings.session_invite_mode === 'all') return true
+
+  if (addedUserSettings.session_invite_mode === 'none') return false
+
+  if (addedUserSettings.session_invite_mode === 'whitelist') {
+    const isWhitelisted = await db
+      .selectFrom('session_invite_whitelist')
+      .where('user_id', '=', addedUserId)
+      .where('target_user_id', '=', session.user.id)
+      .select('user_id')
+      .executeTakeFirst()
+
+    return !!isWhitelisted
+  }
+
+  if (addedUserSettings.session_invite_mode === 'blacklist') {
+    const isBlacklisted = await db
+      .selectFrom('session_invite_blacklist')
+      .where('user_id', '=', addedUserId)
+      .where('target_user_id', '=', session.user.id)
+      .select('user_id')
+      .executeTakeFirst()
+
+    return !isBlacklisted
+  }
+
+  return false // session invite mode: 'none'
+}
+
 export async function searchUsersAction(query: string) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
@@ -55,6 +94,25 @@ export async function createPlaySessionAction(
 
   if (data.participants.length > 20) throw new Error('Tak velký stůl pro tolik lidí neexistuje. Zkontroluj počet účastníků.')
 
+  if (data.participants.some((p) => p.displayName.length > 32)) {
+    throw new Error('Jméno účastníka nesmí být delší než 32 znaků.')
+  }
+
+  if (data.notes && data.notes.length > 512) throw new Error('Poznámka nesmí být delší než 512 znaků.')
+
+  const userParticipants = data.participants.filter(
+    (p): p is ParticipantInput & { userId: string } => (p.userId !== null && p.userId !== session.user.id)
+  )
+
+  for (const participant of userParticipants) {
+    const allowCheck = await userAllowCheck(participant.userId)
+    if (!allowCheck) {
+      throw new Error(
+        `Uživatele ${participant.displayName} nelze přidat do partie.`
+      )
+    }
+  }
+
   const sessionId = await createPlaySession({
     boardGameId,
     createdByUserId: session.user.id,
@@ -68,6 +126,29 @@ export async function createPlaySessionAction(
   revalidatePath('/dashboard/sessions')
   revalidatePath(`/dashboard/games/${boardGameId}`)
   redirect(`/dashboard/sessions`)
+}
+
+function getParticipantDifferences(
+  oldParticipants: { user_id: string | null; display_name: string }[],
+  newParticipants: ParticipantInput[]
+) {
+  const filteredOldParticipants = oldParticipants.filter((p) => p.user_id !== null)
+  const filteredNewParticipants = newParticipants.filter(
+    (p): p is ParticipantInput & { userId: string } => p.userId !== null
+  )
+
+  const oldParticipantIds = new Set(
+  filteredOldParticipants.map((p) => p.user_id)
+  )
+
+  const addedParticipants = filteredNewParticipants.filter(
+    (p) => !oldParticipantIds.has(p.userId)
+  )
+
+  return addedParticipants.map((p) => ({
+    userId: p.userId,
+    displayName: p.displayName,
+  }))
 }
 
 export async function updatePlaySessionAction(
@@ -84,6 +165,12 @@ export async function updatePlaySessionAction(
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session) throw new Error('Nejsi přihlášený')
 
+  if (data.notes && data.notes.length > 512) throw new Error('Poznámka nesmí být delší než 512 znaků.')
+
+  if (data.participants.some((p) => p.displayName.length > 32)) {
+    throw new Error('Jméno účastníka nesmí být delší než 32 znaků.')
+  }
+
   if (data.participants.length > 20) throw new Error('Tak velký stůl pro tolik lidí neexistuje. Zkontroluj počet účastníků.')
 
   const playSession = await db
@@ -96,12 +183,19 @@ export async function updatePlaySessionAction(
     throw new Error('Partie neexistuje')
   }
 
-  const isParticipant = !!(await db
-  .selectFrom('play_session_participant')
-  .where('play_session_id', '=', sessionId)
-  .where('user_id', '=', session.user.id)
-  .select('user_id')
-  .executeTakeFirst())
+
+
+  const oldParticipants = await db
+    .selectFrom('play_session_participant')
+    .where('play_session_id', '=', sessionId)
+    .select(['user_id','display_name'])
+    .execute()
+
+
+
+  const isParticipant = oldParticipants.some(
+    (p) => p.user_id === session.user.id
+  )
   const isCreator = playSession.created_by_user_id === session.user.id
   const isAdmin = false // TODO: Implement admin 
 
@@ -124,6 +218,20 @@ export async function updatePlaySessionAction(
   }
 
   if (isCreator || isAdmin) {
+    const participantDifferences = getParticipantDifferences(
+      oldParticipants,
+      data.participants
+    )
+
+    for (const { userId, displayName } of participantDifferences) {
+      const allowCheck = await userAllowCheck(userId)
+      if (!allowCheck) {
+        throw new Error(
+          `Uživatel ${displayName} nemá povoleno být přidán do partie.`
+        )
+      }
+    }
+
     await updatePlaySessionOwner({
       sessionId,
       playedAt: new Date(data.playedAt),

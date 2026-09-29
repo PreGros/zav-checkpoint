@@ -19,7 +19,7 @@ export async function up(db: Kysely<any>): Promise<void> {
     )
     .addPrimaryKeyConstraint('user_settings_pkey', ['user_id'])
     .addCheckConstraint(
-      'user_settings_sesssion_invite_mode_check',
+      'user_settings_session_invite_mode_check',
       sql`session_invite_mode IN ('all', 'whitelist', 'blacklist', 'none')`
     )
     .execute()

@@ -1,6 +1,8 @@
 import { auth } from '@/auth'
+import { db } from '@/db'
 import { headers } from 'next/headers'
 import { ProfileForm } from './profile-form'
+import { SessionInviteSettings } from './session-invite-settings'
 
 export default async function ProfilePage() {
   const session = await auth.api.getSession({
@@ -8,6 +10,34 @@ export default async function ProfilePage() {
   })
 
   if (!session) return null
+
+  const inviteSettings = await db
+    .selectFrom('user_settings')
+    .where('user_id', '=', session.user.id)
+    .select('session_invite_mode')
+    .executeTakeFirstOrThrow()
+
+  const whitelist = await db
+    .selectFrom('session_invite_whitelist as w')
+    .innerJoin('user as u', 'u.id', 'w.target_user_id')
+    .where('w.user_id', '=', session.user.id)
+    .select([
+      'u.id',
+      'u.name',
+      'u.email',
+    ])
+    .execute()
+
+  const blacklist = await db
+    .selectFrom('session_invite_blacklist as b')
+    .innerJoin('user as u', 'u.id', 'b.target_user_id')
+    .where('b.user_id', '=', session.user.id)
+    .select([
+      'u.id',
+      'u.name',
+      'u.email',
+    ])
+    .execute()
 
   return (
     <div>
@@ -34,6 +64,7 @@ export default async function ProfilePage() {
               <p className="text-sm font-medium text-neutral-40">
                 Jméno
               </p>
+
               <p className="mt-1 text-neutral-10">
                 {session.user.name}
               </p>
@@ -43,6 +74,7 @@ export default async function ProfilePage() {
               <p className="text-sm font-medium text-neutral-40">
                 Email
               </p>
+
               <p className="mt-1 text-neutral-10">
                 {session.user.email}
               </p>
@@ -52,6 +84,12 @@ export default async function ProfilePage() {
 
         <ProfileForm
           isPublic={session.user.isPublic ?? false}
+        />
+
+        <SessionInviteSettings
+          initialMode={inviteSettings.session_invite_mode}
+          initialWhitelist={whitelist}
+          initialBlacklist={blacklist}
         />
       </div>
     </div>
