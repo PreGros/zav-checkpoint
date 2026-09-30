@@ -7,7 +7,7 @@ async function main() {
   const query = "Too many bones";
 
   const response = await fetch(
-    `https://boardgamegeek.com/xmlapi2/thing?id=297972&stats=1`,
+    `https://boardgamegeek.com/xmlapi2/thing?id=453380&stats=1&comments=1`,
     {
       headers: {
         Authorization: `Bearer ${token}`,

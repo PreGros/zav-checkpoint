@@ -4,8 +4,8 @@ export async function up(db: Kysely<any>): Promise<void> {
   await db.schema
     .createTable('play_session')
     .addColumn('id', 'serial', (col) => col.primaryKey())
-    .addColumn('board_game_id', 'integer', (col) =>
-      col.notNull().references('board_game.id').onDelete('restrict')
+    .addColumn('thing_id', 'integer', (col) =>
+      col.notNull().references('thing.id').onDelete('restrict')
     )
     .addColumn('created_by_user_id', 'text', (col) =>
       col.notNull().references('user.id').onDelete('cascade')
@@ -22,12 +22,16 @@ export async function up(db: Kysely<any>): Promise<void> {
     .createTable('play_session_participant')
     .addColumn('id', 'serial', (col) => col.primaryKey())
     .addColumn('play_session_id', 'integer', (col) =>
-        col.notNull().references('play_session.id').onDelete('cascade')
+      col.notNull().references('play_session.id').onDelete('cascade')
     )
-    .addColumn('user_id', 'text', (col) => col.references('user.id').onDelete('set null'))
+    .addColumn('user_id', 'text', (col) =>
+      col.references('user.id').onDelete('set null')
+    )
     .addColumn('display_name', 'varchar(32)', (col) => col.notNull())
     .addColumn('score', 'integer')
-    .addColumn('is_winner', 'boolean', (col) => col.notNull().defaultTo(false))
+    .addColumn('is_winner', 'boolean', (col) =>
+      col.notNull().defaultTo(false)
+    )
     .execute()
 
   await db.schema
@@ -35,12 +39,12 @@ export async function up(db: Kysely<any>): Promise<void> {
     .addColumn('play_session_id', 'integer', (col) =>
       col.notNull().references('play_session.id').onDelete('cascade')
     )
-    .addColumn('expansion_id', 'integer', (col) =>
-      col.notNull().references('expansion.id').onDelete('cascade')
+    .addColumn('thing_id', 'integer', (col) =>
+      col.notNull().references('thing.id').onDelete('cascade')
     )
     .addPrimaryKeyConstraint('play_session_expansion_pk', [
       'play_session_id',
-      'expansion_id',
+      'thing_id',
     ])
     .execute()
 }

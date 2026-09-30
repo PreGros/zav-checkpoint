@@ -23,6 +23,13 @@ export async function up(db: Kysely<any>): Promise<void> {
 }
 
 export async function down(db: Kysely<any>): Promise<void> {
-  await sql`ALTER TABLE user_collection DROP CONSTRAINT user_collection_status_check`.execute(db)
-  await db.schema.alterTable('user_collection').dropColumn('status').execute()
+  await sql`
+    ALTER TABLE user_collection
+    DROP CONSTRAINT user_collection_status_check
+  `.execute(db)
+
+  await db.schema
+    .alterTable('user_collection')
+    .dropColumn('status')
+    .execute()
 }

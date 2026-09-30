@@ -1,8 +1,15 @@
 import { Kysely, sql } from 'kysely'
 
-export async function up(db: Kysely<any>): Promise<void> {
-  const tables = ['category', 'mechanic', 'designer', 'publisher', 'artist']
+const tables = [
+  'category',
+  'mechanic',
+  'family',
+  'designer',
+  'publisher',
+  'artist',
+] as const
 
+export async function up(db: Kysely<any>): Promise<void> {
   for (const table of tables) {
     await db.schema
       .createTable(table)
@@ -17,8 +24,7 @@ export async function up(db: Kysely<any>): Promise<void> {
 }
 
 export async function down(db: Kysely<any>): Promise<void> {
-  const tables = ['artist', 'publisher', 'designer', 'mechanic', 'category']
-  for (const table of tables) {
+  for (const table of [...tables].reverse()) {
     await db.schema.dropTable(table).execute()
   }
 }

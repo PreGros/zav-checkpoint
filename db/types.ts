@@ -1,191 +1,326 @@
 import type { ColumnType, Generated } from 'kysely'
 
+type CreatedAt = Generated<
+  ColumnType<Date, string | Date | undefined, never>
+>
+
+type UpdatedAt = Generated<
+  ColumnType<Date, string | Date | undefined, string | Date>
+>
+
+type NullableTimestamp = ColumnType<
+  Date | null,
+  string | Date | null | undefined,
+  string | Date | null
+>
+
+export type ThingType =
+  | 'boardgame'
+  | 'boardgameexpansion'
+  | 'boardgameaccessory'
+
+export type ThingRelationType =
+  | 'expansion'
+  | 'accessory'
+  | 'reimplementation'
+  | 'integration'
+
+export type CollectionStatus =
+  | 'own'
+  | 'sold'
+  | 'preordered'
+  | 'wishlist'
+  | 'want_to_sell'
+  | 'want_to_buy'
+
+export type SessionInviteMode =
+  | 'all'
+  | 'whitelist'
+  | 'blacklist'
+  | 'none'
+
 export interface Database {
-  board_game: BoardGameTable
+  thing: ThingTable
+
   category: CategoryTable
   mechanic: MechanicTable
+  family: FamilyTable
   designer: DesignerTable
   publisher: PublisherTable
   artist: ArtistTable
-  board_game_category: BoardGameCategoryTable
-  board_game_mechanic: BoardGameMechanicTable
-  board_game_designer: BoardGameDesignerTable
-  board_game_publisher: BoardGamePublisherTable
-  board_game_artist: BoardGameArtistTable
-  expansion: ExpansionTable
-  accessory: AccessoryTable
-  board_game_integration: BoardGameIntegrationTable
+
+  thing_category: ThingCategoryTable
+  thing_mechanic: ThingMechanicTable
+  thing_family: ThingFamilyTable
+  thing_designer: ThingDesignerTable
+  thing_publisher: ThingPublisherTable
+  thing_artist: ThingArtistTable
+
+  thing_relation: ThingRelationTable
+  thing_name: ThingNameTable
+  thing_statistics: ThingStatisticsTable
+  thing_rank: ThingRankTable
+  thing_poll: ThingPollTable
+  thing_poll_result: ThingPollResultTable
+
   user_collection: UserCollectionTable
-  user_owned_expansion: UserOwnedExpansionTable
-  user_owned_accessory: UserOwnedAccessoryTable
+
   play_session: PlaySessionTable
   play_session_participant: PlaySessionParticipantTable
   play_session_expansion: PlaySessionExpansionTable
+
   session_invite_whitelist: SessionInviteWhitelistTable
   session_invite_blacklist: SessionInviteBlacklistTable
+
   user_settings: UserSettingsTable
   user: UserTable
 }
 
-// --- board_game ---
+// -----------------------------------------------------------------------------
+// Thing
+// -----------------------------------------------------------------------------
 
-export interface BoardGameTable {
+export interface ThingTable {
   id: Generated<number>
-  title: string
-  year_published: number | null
-  bgg_id: number | null
+
+  bgg_id: number
+  type: ThingType
+
+  primary_name: string
   description: string | null
-  image_url: string | null
   thumbnail_url: string | null
+  image_url: string | null
+  year_published: number | null
+
   min_players: number | null
   max_players: number | null
-  playing_time_minutes: number | null
+  playing_time: number | null
+  min_play_time: number | null
+  max_play_time: number | null
   min_age: number | null
-  bgg_rating: number | null
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
-  updated_at: Generated<ColumnType<Date, string | undefined, never>>
-  is_enriched: boolean
+
+  is_enriched: Generated<boolean>
+
+  created_at: CreatedAt
+  updated_at: UpdatedAt
+  bgg_fetched_at: NullableTimestamp
 }
 
-// --- taxonomie ---
+// -----------------------------------------------------------------------------
+// Taxonomy
+// -----------------------------------------------------------------------------
 
 export interface CategoryTable {
   id: Generated<number>
   bgg_id: number
   name: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
 export interface MechanicTable {
   id: Generated<number>
   bgg_id: number
   name: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
+}
+
+export interface FamilyTable {
+  id: Generated<number>
+  bgg_id: number
+  name: string
+  created_at: CreatedAt
 }
 
 export interface DesignerTable {
   id: Generated<number>
   bgg_id: number
   name: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
 export interface PublisherTable {
   id: Generated<number>
   bgg_id: number
   name: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
 export interface ArtistTable {
   id: Generated<number>
   bgg_id: number
   name: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
-// --- vazební tabulky taxonomií ---
+// -----------------------------------------------------------------------------
+// Taxonomy links
+// -----------------------------------------------------------------------------
 
-export interface BoardGameCategoryTable {
-  board_game_id: number
+export interface ThingCategoryTable {
+  thing_id: number
   category_id: number
+  created_at: CreatedAt
 }
 
-export interface BoardGameMechanicTable {
-  board_game_id: number
+export interface ThingMechanicTable {
+  thing_id: number
   mechanic_id: number
+  created_at: CreatedAt
 }
 
-export interface BoardGameDesignerTable {
-  board_game_id: number
+export interface ThingFamilyTable {
+  thing_id: number
+  family_id: number
+  created_at: CreatedAt
+}
+
+export interface ThingDesignerTable {
+  thing_id: number
   designer_id: number
+  created_at: CreatedAt
 }
 
-export interface BoardGamePublisherTable {
-  board_game_id: number
+export interface ThingPublisherTable {
+  thing_id: number
   publisher_id: number
+  created_at: CreatedAt
 }
 
-export interface BoardGameArtistTable {
-  board_game_id: number
+export interface ThingArtistTable {
+  thing_id: number
   artist_id: number
+  created_at: CreatedAt
 }
 
-// --- expansion, accessory ---
+// -----------------------------------------------------------------------------
+// Thing relations
+// -----------------------------------------------------------------------------
 
-export interface ExpansionTable {
+export interface ThingRelationTable {
+  source_thing_id: number
+  target_thing_id: number
+  type: ThingRelationType
+  created_at: CreatedAt
+}
+
+// -----------------------------------------------------------------------------
+// Alternative names
+// -----------------------------------------------------------------------------
+
+export interface ThingNameTable {
   id: Generated<number>
-  bgg_id: number
-  base_game_id: number
+  thing_id: number
   name: string
-  year_published: number | null
-  description: string | null
-  image_url: string | null
-  thumbnail_url: string | null
-  is_enriched: boolean
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  sort_index: number | null
+  created_at: CreatedAt
 }
 
-export interface AccessoryTable {
+// -----------------------------------------------------------------------------
+// Statistics
+// -----------------------------------------------------------------------------
+
+export interface ThingStatisticsTable {
+  thing_id: number
+
+  users_rated: number | null
+  average: string | null
+  bayes_average: string | null
+  stddev: string | null
+  median: string | null
+
+  owned: number | null
+  trading: number | null
+  wanting: number | null
+  wishing: number | null
+
+  num_comments: number | null
+  num_weights: number | null
+  average_weight: string | null
+
+  updated_at: UpdatedAt
+}
+
+// -----------------------------------------------------------------------------
+// Ranks
+// -----------------------------------------------------------------------------
+
+export interface ThingRankTable {
   id: Generated<number>
-  bgg_id: number
-  base_game_id: number
+  thing_id: number
+
+  bgg_rank_id: number
+  type: string
   name: string
-  year_published: number | null
-  description: string | null
-  image_url: string | null
-  thumbnail_url: string | null
-  is_enriched: boolean
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  friendly_name: string
+
+  rank_value: number | null
+  bayes_average: string | null
+
+  updated_at: UpdatedAt
 }
 
-// --- integrace ---
+// -----------------------------------------------------------------------------
+// Polls
+// -----------------------------------------------------------------------------
 
-export interface BoardGameIntegrationTable {
-  board_game_id: number
-  integrated_game_id: number
+export interface ThingPollTable {
+  id: Generated<number>
+  thing_id: number
+
+  name: string
+  title: string
+  total_votes: number
+
+  updated_at: UpdatedAt
 }
 
-// --- uživatelské vlastnictví ---
+export interface ThingPollResultTable {
+  id: Generated<number>
+  poll_id: number
+
+  group_key: string | null
+  level: number | null
+  value: string
+  num_votes: number
+}
+
+// -----------------------------------------------------------------------------
+// User collection
+// -----------------------------------------------------------------------------
 
 export interface UserCollectionTable {
   id: Generated<number>
   user_id: string
-  board_game_id: number
-  status: Generated<string>
-  added_at: Generated<ColumnType<Date, string | undefined, never>>
+  thing_id: number
+
+  status: Generated<CollectionStatus>
+
+  added_at: CreatedAt
 }
 
-export interface UserOwnedExpansionTable {
-  id: Generated<number>
-  user_id: string
-  expansion_id: number
-  added_at: Generated<ColumnType<Date, string | undefined, never>>
-}
-
-export interface UserOwnedAccessoryTable {
-  id: Generated<number>
-  user_id: string
-  accessory_id: number
-  added_at: Generated<ColumnType<Date, string | undefined, never>>
-}
-
-// --- partie ---
+// -----------------------------------------------------------------------------
+// Play sessions
+// -----------------------------------------------------------------------------
 
 export interface PlaySessionTable {
   id: Generated<number>
-  board_game_id: number
+
+  thing_id: number
   created_by_user_id: string
-  played_at: ColumnType<Date, string, string>
+
+  played_at: ColumnType<Date, string | Date, string | Date>
   duration_minutes: number | null
   notes: string | null
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+
+  created_at: CreatedAt
 }
 
 export interface PlaySessionParticipantTable {
   id: Generated<number>
+
   play_session_id: number
   user_id: string | null
+
   display_name: string
   score: number | null
   is_winner: Generated<boolean>
@@ -193,32 +328,34 @@ export interface PlaySessionParticipantTable {
 
 export interface PlaySessionExpansionTable {
   play_session_id: number
-  expansion_id: number
+  thing_id: number
 }
+
+// -----------------------------------------------------------------------------
+// Session invitation settings
+// -----------------------------------------------------------------------------
 
 export interface SessionInviteWhitelistTable {
   user_id: string
   target_user_id: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
 export interface SessionInviteBlacklistTable {
   user_id: string
   target_user_id: string
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  created_at: CreatedAt
 }
 
 export interface UserSettingsTable {
   user_id: string
-  session_invite_mode: Generated<
-    'all' | 'whitelist' | 'blacklist' | 'none'
-  >
-  created_at: Generated<ColumnType<Date, string | undefined, never>>
+  session_invite_mode: Generated<SessionInviteMode>
+  created_at: CreatedAt
 }
 
-// --- uživatelé ---
-
-// --- Better Auth
+// -----------------------------------------------------------------------------
+// Better Auth
+// -----------------------------------------------------------------------------
 
 export interface UserTable {
   id: string
