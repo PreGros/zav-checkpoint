@@ -11,7 +11,9 @@
     "db:migrate": "tsx --env-file=.env db/migrate.ts",
     "db:migrate:down": "tsx --env-file=.env db/migrate-down.ts",
     "worker:bgg": "tsx --env-file=.env scripts/bgg-worker.ts",
-    "db:reset-dev": "./scripts/reset-dev-db.sh"
+    "db:reset-dev": "./scripts/reset-dev-db.sh",
+    "db:seed": "tsx --env-file=.env scripts/seed-test-users.ts",
+    "db:addadmin": "tsx --env-file=.env scripts/create-admin.ts admin@email.com adminpassword123 admin"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
