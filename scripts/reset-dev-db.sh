@@ -25,7 +25,7 @@ npm run db:migrate
 echo "👤 Vytvářím admina..."
 npx tsx --env-file=.env scripts/create-admin.ts \
   "thomas.zaviacic@gmail.com" \
-  "chip-theory-games" \
+  "adminpassword" \
   "Admin Tomáš"
 
 echo "🌱 Seeduju testovací uživatele..."
